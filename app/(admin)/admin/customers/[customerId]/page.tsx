@@ -2,19 +2,69 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Badge, Button, Card } from "@/components/design-system/ui";
+import { useEffect, useState } from "react";
+import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminNonOperationalNote, AdminUiNote } from "@/components/admin/admin-ui-note";
-import { demoAdminShipments, demoSupportTickets, getAdminCustomer } from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
+
+type CustomerDetail = {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  type: string;
+  country: string;
+  joinDate: string;
+  status: string;
+  totalShipments: number;
+  totalRevenueUsd: number;
+  creditLimitUsd?: number;
+  shipments: Array<{
+    trackingNumber: string;
+    origin?: string | null;
+    destination?: string | null;
+    serviceType: string;
+    status: string;
+    amountCents?: number | null;
+    createdAt: string;
+  }>;
+  tickets: Array<{
+    number: string;
+    subject: string;
+    status: string;
+    createdAt: string;
+  }>;
+};
 
 export default function AdminCustomerDetailPage() {
   const params = useParams<{ customerId: string }>();
-  const customer = getAdminCustomer(params.customerId);
+  const [customer, setCustomer] = useState<CustomerDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<CustomerDetail>(`/api/admin/customers/${encodeURIComponent(params.customerId)}`).then((res) => {
+      if (!active) return;
+      if (res.ok) setCustomer(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [params.customerId]);
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-5xl space-y-5">
+        <DashboardPageHeader title="Customer profile" description="Loading customer record…" />
+      </section>
+    );
+  }
 
   if (!customer) {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
-        <DashboardPageHeader title="Customer not found" description="No demonstration customer matches this reference." />
+        <DashboardPageHeader title="Customer not found" description="No database customer matches this ID." />
         <Link href={"/admin/customers" as never} className="text-sm font-semibold text-brand-navy hover:underline">
           Back to customers
         </Link>
@@ -22,81 +72,65 @@ export default function AdminCustomerDetailPage() {
     );
   }
 
-  const shipments = demoAdminShipments.filter((s) => s.customer === customer.name);
-  const tickets = demoSupportTickets.filter((t) => t.customer === customer.name);
-
   return (
     <section className="mx-auto max-w-5xl space-y-5">
       <DashboardPageHeader
         title={customer.name}
-        description={`${customer.reference} · Demonstration customer profile`}
+        description={`${customer.email} · Customer account`}
         actions={
           <Link href={"/admin/customers" as never} className="text-sm font-semibold text-brand-navy hover:underline">
             Back to directory
           </Link>
         }
       />
-      <AdminNonOperationalNote action="Account management" />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold text-brand-navy">Profile</h2>
           <p>Email: {customer.email}</p>
-          <p>Telephone: {customer.phone}</p>
-          <p>Registered: {customer.registeredAt}</p>
-          <p>Category: {customer.category}</p>
+          <p>Telephone: {customer.phone || "—"}</p>
+          <p>Country: {customer.country}</p>
+          <p>Joined: {customer.joinDate}</p>
+          <p>Account type: {customer.type}</p>
           <p>
-            Verification: <Badge tone={customer.verification === "Verified" ? "success" : "warning"}>{customer.verification}</Badge>
+            Status:{" "}
+            <Badge tone={customer.status === "Active" ? "success" : "danger"}>{customer.status}</Badge>
           </p>
-          <p>
-            Account:{" "}
-            <Badge tone={customer.status === "Active" ? "success" : customer.status === "Suspended" ? "danger" : "warning"}>
-              {customer.status}
-            </Badge>
-          </p>
-          <p>Total shipments (demo): {customer.shipments}</p>
         </Card>
-        <Card className="space-y-3 text-sm">
-          <h2 className="font-semibold text-brand-navy">Account management (UI only)</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" disabled>
-              Verify account
-            </Button>
-            <Button type="button" variant="secondary" disabled>
-              Suspend
-            </Button>
-            <Button type="button" variant="secondary" disabled>
-              Reactivate
-            </Button>
-            <Button type="button" variant="secondary" disabled>
-              Mark for review
-            </Button>
-          </div>
-          <label className="block text-xs font-semibold uppercase text-slate-500" htmlFor="cust-notes">
-            Account notes
-          </label>
-          <textarea
-            id="cust-notes"
-            className="min-h-[88px] w-full rounded-md border border-slate-300 bg-slate-50 p-3 text-sm"
-            defaultValue="Demonstration notes field — not persisted."
-            readOnly
-          />
-          <Button type="button" disabled>
-            Escalate to support
-          </Button>
+        <Card className="space-y-2 text-sm">
+          <h2 className="font-semibold text-brand-navy">Commercial summary</h2>
+          <p>Total shipments: {customer.totalShipments}</p>
+          <p>Total billed value: ${customer.totalRevenueUsd.toLocaleString()}</p>
+          <p>
+            Credit limit:{" "}
+            {customer.creditLimitUsd != null ? `$${customer.creditLimitUsd.toLocaleString()}` : "Not assigned"}
+          </p>
+          <p>Support tickets: {customer.tickets.length}</p>
         </Card>
       </div>
 
       <Card className="space-y-3">
-        <h2 className="font-semibold text-brand-navy">Account activity preview</h2>
-        {shipments.length === 0 ? (
-          <p className="text-sm text-slate-500">No linked demonstration shipments.</p>
+        <h2 className="font-semibold text-brand-navy">Shipments</h2>
+        {customer.shipments.length === 0 ? (
+          <p className="text-sm text-slate-500">No shipments recorded for this customer.</p>
         ) : (
           <ul className="divide-y divide-slate-100 text-sm">
-            {shipments.map((s) => (
-              <li key={s.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span className="font-mono font-semibold text-brand-navy">{s.trackingNumber}</span>
-                <span className="text-xs text-slate-500">{s.status}</span>
+            {customer.shipments.map((s) => (
+              <li key={s.trackingNumber} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <div>
+                  <Link
+                    href={`/admin/shipments/${s.trackingNumber}` as never}
+                    className="font-mono font-semibold text-brand-navy hover:underline"
+                  >
+                    {s.trackingNumber}
+                  </Link>
+                  <p className="text-xs text-slate-500">
+                    {s.origin ?? "—"} → {s.destination ?? "—"} · {s.serviceType}
+                  </p>
+                </div>
+                <Badge tone={s.status === "DELIVERED" ? "success" : s.status === "EXCEPTION" || s.status === "ON_HOLD" ? "danger" : "info"}>
+                  {s.status}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -104,24 +138,21 @@ export default function AdminCustomerDetailPage() {
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="font-semibold text-brand-navy">Support history</h2>
-        {tickets.length === 0 ? (
-          <p className="text-sm text-slate-500">No demonstration support tickets for this customer.</p>
+        <h2 className="font-semibold text-brand-navy">Support tickets</h2>
+        {customer.tickets.length === 0 ? (
+          <p className="text-sm text-slate-500">No support tickets found.</p>
         ) : (
           <ul className="divide-y divide-slate-100 text-sm">
-            {tickets.map((t) => (
-              <li key={t.id} className="py-2">
-                <p className="font-medium text-brand-navy">
-                  {t.reference} · {t.subject}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {t.status} · {t.submittedAt}
-                </p>
+            {customer.tickets.map((t) => (
+              <li key={t.number} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>
+                  <strong className="font-mono">{t.number}</strong> · {t.subject}
+                </span>
+                <Badge tone="info">{t.status}</Badge>
               </li>
             ))}
           </ul>
         )}
-        <AdminUiNote>Support history uses synthetic ticket summaries only — no fabricated customer conversations.</AdminUiNote>
       </Card>
     </section>
   );

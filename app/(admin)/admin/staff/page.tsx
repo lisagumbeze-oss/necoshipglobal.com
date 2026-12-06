@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import {
   Badge,
@@ -13,48 +13,68 @@ import {
   type DataTableColumn
 } from "@/components/design-system";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
-import { demoAdminStaff, type DemoAdminStaff } from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
 import { hasPermission } from "@/lib/rbac";
-import {
-  STAFF_ROLE_LABELS,
-  grantedPermissionsForRole,
-  staffLabelToPersistedRole
-} from "@/lib/rbac-matrix";
+import { STAFF_ROLE_LABELS, grantedPermissionsForRole } from "@/lib/rbac-matrix";
+
+type StaffRow = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  department: string;
+  roleId: string;
+  roleLabel: string;
+  lastLogin: string;
+  status: string;
+};
+
+type StaffApiPayload = {
+  staff: StaffRow[];
+};
 
 export default function AdminStaffPage() {
   const { data: session } = useSession();
   const staffRole = session?.user?.staffRole ?? null;
   const canView = !staffRole || hasPermission(staffRole, "staff.view");
-  const canManage = staffRole ? hasPermission(staffRole, "staff.manage") : false;
 
+  const [staffData, setStaffData] = useState<StaffRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [department, setDepartment] = useState("All");
   const [account, setAccount] = useState("All");
 
+  useEffect(() => {
+    if (!canView) return;
+    let active = true;
+    apiFetch<StaffApiPayload>("/api/admin/staff").then((res) => {
+      if (!active) return;
+      if (res.ok) setStaffData(res.data.staff ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [canView]);
+
   const departments = useMemo(
-    () => ["All", ...Array.from(new Set(demoAdminStaff.map((s) => s.department))).sort()],
-    []
+    () => ["All", ...Array.from(new Set(staffData.map((s) => s.department))).sort()],
+    [staffData]
   );
 
   const rows = useMemo(() => {
-    return demoAdminStaff.filter((s) => {
+    return staffData.filter((s) => {
       if (department !== "All" && s.department !== department) return false;
-      if (account !== "All" && s.accountStatus !== account) return false;
+      if (account !== "All" && s.status !== account) return false;
       const query = q.trim().toLowerCase();
       if (!query) return true;
-      return [s.reference, s.name, s.department, s.title, s.roleLabel, s.email].some((v) =>
+      return [s.id, s.name, s.department, s.roleLabel, s.email].some((v) =>
         v.toLowerCase().includes(query)
       );
     });
-  }, [q, department, account]);
+  }, [staffData, q, department, account]);
 
-  const columns: DataTableColumn<DemoAdminStaff>[] = [
-    {
-      id: "reference",
-      header: "Reference",
-      cell: (s) => <span className="font-mono text-xs font-semibold">{s.reference}</span>
-    },
+  const columns: DataTableColumn<StaffRow>[] = [
     {
       id: "name",
       header: "Staff",
@@ -72,45 +92,23 @@ export default function AdminStaffPage() {
       cell: (s) => s.department
     },
     {
-      id: "title",
-      header: "Job title",
-      cell: (s) => s.title
-    },
-    {
       id: "role",
-      header: "Persisted role",
-      cell: (s) => {
-        const mapped = staffLabelToPersistedRole(s.roleLabel);
-        return (
-          <div className="space-y-1">
-            <p className="text-sm">{s.roleLabel}</p>
-            {mapped ? (
-              <Badge tone="info">{STAFF_ROLE_LABELS[mapped]} · {mapped}</Badge>
-            ) : (
-              <Badge tone="warning">Unmapped label</Badge>
-            )}
-          </div>
-        );
-      }
-    },
-    {
-      id: "employment",
-      header: "Employment",
+      header: "Assigned role",
       cell: (s) => (
-        <Badge tone={s.employmentStatus === "Active" ? "success" : "warning"}>{s.employmentStatus}</Badge>
+        <Badge tone="info">
+          {STAFF_ROLE_LABELS[s.roleId as keyof typeof STAFF_ROLE_LABELS] ?? s.roleLabel} · {s.roleId}
+        </Badge>
       )
     },
     {
-      id: "account",
+      id: "status",
       header: "Account",
-      cell: (s) => (
-        <Badge tone={s.accountStatus === "Active" ? "success" : "warning"}>{s.accountStatus}</Badge>
-      )
+      cell: (s) => <Badge tone={s.status === "Active" ? "success" : "warning"}>{s.status}</Badge>
     },
     {
       id: "lastLogin",
-      header: "Last login",
-      cell: () => <span className="ns-meta">Not available</span>
+      header: "Updated",
+      cell: (s) => <span className="ns-meta">{new Date(s.lastLogin).toLocaleDateString()}</span>
     },
     {
       id: "actions",
@@ -132,7 +130,7 @@ export default function AdminStaffPage() {
         <DashboardPageHeader title="Staff directory" description="staff.view permission required." />
         <EmptyState
           title="Access restricted"
-          description="Your session role does not include staff.view. Navigation and APIs remain gated by lib/rbac.ts."
+          description="Your session role does not include staff.view."
         />
       </section>
     );
@@ -142,21 +140,8 @@ export default function AdminStaffPage() {
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="User & staff management"
-        description="UI-20 personnel directory. Role chips map demonstration labels to persisted StaffRole values where unambiguous. Passwords and tokens are never shown."
-        actions={
-          canManage ? (
-            <Badge tone="info">staff.manage present — no mutate API on this UI</Badge>
-          ) : (
-            <Badge tone="warning">View only (no staff.manage)</Badge>
-          )
-        }
+        description="Live directory of staff accounts and RBAC roles from the database."
       />
-
-      <AdminUiNote>
-        Last-login is not stored on demonstration staff fixtures or exposed by the current staff API — the column shows
-        “Not available”. Account secrets are omitted. Privilege changes require authorized backend APIs; this page does
-        not assign live roles.
-      </AdminUiNote>
 
       <FilterBar>
         <div className="min-w-[12rem] flex-1">
@@ -198,8 +183,6 @@ export default function AdminStaffPage() {
           >
             <option>All</option>
             <option>Active</option>
-            <option>Invited</option>
-            <option>Suspended</option>
           </select>
         </div>
       </FilterBar>
@@ -208,14 +191,13 @@ export default function AdminStaffPage() {
         columns={columns}
         rows={rows}
         rowKey={(s) => s.id}
-        empty="No staff records match the current filters."
+        empty={loading ? "Loading staff records…" : "No staff records match the current filters."}
       />
 
       <Card className="space-y-2 text-sm text-slate-600">
         <h2 className="ns-card-title">Persisted role reference</h2>
         <p>
-          Mapped grants for directory labels use `lib/rbac.ts` allowlists. Example — Operations Manager (
-          <code className="font-mono text-xs">OPS_MANAGER</code>):{" "}
+          Operations Manager (<code className="font-mono text-xs">OPS_MANAGER</code>):{" "}
           {grantedPermissionsForRole("OPS_MANAGER").join(", ")}.
         </p>
         <div className="flex flex-wrap gap-3">

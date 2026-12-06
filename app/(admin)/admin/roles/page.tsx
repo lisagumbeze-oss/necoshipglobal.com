@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Badge, Card } from "@/components/design-system";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
 import {
   PERSISTED_STAFF_ROLES,
   STAFF_ROLE_DESCRIPTIONS,
@@ -15,18 +14,13 @@ export default function AdminRolesPage() {
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="Role catalogue"
-        description="Persisted StaffRole values from lib/rbac.ts only. UI-only labels are not trusted security roles."
+        description="Persisted StaffRole definitions from lib/rbac.ts."
         actions={
           <Link href={"/admin/permissions" as never} className="text-sm font-semibold text-brand-navy hover:underline">
             Permission matrix
           </Link>
         }
       />
-
-      <AdminUiNote>
-        This catalogue mirrors `ROLE_PERMISSIONS` keys. Roles without console access (READ_ONLY, DRIVER, CUSTOMER) are
-        listed for transparency and remain denied for admin entry via `isAdminConsoleRole`.
-      </AdminUiNote>
 
       <div className="grid gap-3 md:grid-cols-2">
         {PERSISTED_STAFF_ROLES.map((role) => {

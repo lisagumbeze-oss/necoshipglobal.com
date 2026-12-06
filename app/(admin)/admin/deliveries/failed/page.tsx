@@ -5,7 +5,7 @@ export default function DeliveriesFailedPage() {
     <DeliveryList
       statuses={["FAILED_ATTEMPT", "EXCEPTION"]}
       title="Failed deliveries"
-      description="Demonstration failed attempts and delivery exceptions."
+      description="Failed delivery attempts and shipments on exception hold."
     />
   );
 }

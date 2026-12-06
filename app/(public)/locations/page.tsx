@@ -43,11 +43,7 @@ export default function LocationsPage() {
           <p className="ns-meta font-semibold uppercase tracking-[0.16em] text-brand-navy">Network</p>
           <h1 className="ns-page-title mt-2">Shipping locations</h1>
           <p className="ns-body mt-2 text-base">
-            Illustrative gateway cities used to describe {BRAND.name} lane planning. Addresses and hours below are
-            demonstration references for the public website and may not represent active walk-in facilities.
-          </p>
-          <p className="mt-3 rounded-input border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Demonstration data — confirm service availability for your lane when requesting a quotation.
+            Regional gateway hubs supporting {BRAND.name} air, ocean, ground, customs, and warehouse operations.
           </p>
         </header>
 

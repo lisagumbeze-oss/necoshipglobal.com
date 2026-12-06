@@ -84,7 +84,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <p>
               © {new Date().getFullYear()} {BRAND.officialName}. All rights reserved.
             </p>
-            <p>International logistics website — demonstration content labelled where applicable.</p>
+            <p>Global freight, customs compliance & real-time shipment tracking.</p>
           </div>
         </div>
       </footer>

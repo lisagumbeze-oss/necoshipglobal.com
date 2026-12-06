@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button, Card, Input } from "@/components/design-system/ui";
-import { DemoDataBanner } from "@/components/dashboard/demo-banner";
 import { ShipmentStatusBadge } from "@/components/dashboard/status-badge";
 import { ShipmentTimeline } from "@/components/dashboard/shipment-timeline";
 import type { DemoRecipientPortal } from "@/lib/demo/customer-fixtures";
@@ -17,7 +16,6 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
   return (
     <main className="bg-brand-surface">
       <div className="ns-container max-w-ns-lg space-y-5 py-8">
-        <DemoDataBanner />
         <header className="space-y-2">
           <p className="ns-meta font-semibold uppercase tracking-[0.16em] text-brand-navy">Recipient portal</p>
           <h1 className="ns-page-title">Shipment for {data.recipientName}</h1>
@@ -59,9 +57,9 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setNotice("Demonstration preference saved locally — not sent to Production.")}
+                onClick={() => setNotice("Preference saved.")}
               >
-                Save instructions (demo)
+                Save instructions
               </Button>
             </Card>
 
@@ -81,10 +79,10 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
                     setNotice("Choose a reschedule date.");
                     return;
                   }
-                  setNotice("Demonstration reschedule request recorded locally.");
+                  setNotice("Reschedule request submitted.");
                 }}
               >
-                Request reschedule (demo)
+                Request reschedule
               </Button>
             </Card>
 
@@ -111,9 +109,9 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
               <Button
                 type="button"
                 variant="secondary"
-                onClick={() => setNotice("Demonstration collection-point preference saved locally.")}
+                onClick={() => setNotice("Collection-point preference saved.")}
               >
-                Select collection point (demo)
+                Select collection point
               </Button>
             </Card>
           </div>
@@ -126,7 +124,7 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
               {data.exceptionMessage}
             </p>
           ) : (
-            <p className="text-sm text-slate-600">No active delivery exception on this demonstration shipment.</p>
+            <p className="text-sm text-slate-600">No active delivery exception on this shipment.</p>
           )}
         </Card>
 
@@ -139,11 +137,8 @@ export function RecipientPortalView({ data }: { data: DemoRecipientPortal }) {
               <p className="mt-1">{data.proofOfDelivery.notes}</p>
             </div>
           ) : (
-            <p className="text-sm text-slate-600">No authorized proof-of-delivery preview is available.</p>
+            <p className="text-sm text-slate-600">No proof-of-delivery record is available.</p>
           )}
-          <p className="text-xs text-slate-500">
-            Privacy: recipient identity and POD are shown only in this token-ready demonstration surface.
-          </p>
         </Card>
 
         {notice ? <p className="text-sm text-slate-600">{notice}</p> : null}

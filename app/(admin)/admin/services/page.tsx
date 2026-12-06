@@ -1,67 +1,72 @@
 "use client";
 
-import { useState } from "react";
-import { Badge, Button, Card } from "@/components/design-system/ui";
+import { useEffect, useState } from "react";
+import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminNonOperationalNote } from "@/components/admin/admin-ui-note";
-import { demoAdminServices } from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
+
+type RateCardRow = {
+  id: string;
+  name: string;
+  originZone: string;
+  destinationZone: string;
+  weightBracketKg: string;
+  serviceType: string;
+  carrier: string;
+  baseRateUsd: number;
+  perKgUsd: number;
+};
 
 export default function AdminServicesPage() {
-  const [selected, setSelected] = useState(demoAdminServices[0]?.id ?? "");
-  const service = demoAdminServices.find((s) => s.id === selected) ?? demoAdminServices[0];
+  const [rateCards, setRateCards] = useState<RateCardRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<RateCardRow[]>("/api/admin/rate-cards").then((res) => {
+      if (!active) return;
+      if (res.ok) setRateCards(res.data ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section className="mx-auto max-w-6xl space-y-5">
       <DashboardPageHeader
-        title="Service & product management"
-        description="Presentation catalogue of NECO shipping services. Configuration previews do not activate commercial settings."
+        title="Service & product catalogue"
+        description="Shipping services backed by active database rate cards."
       />
-      <AdminNonOperationalNote action="Service activation and commercial configuration" />
 
-      <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <Card className="space-y-2 p-3">
-          {demoAdminServices.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSelected(s.id)}
-              className={`block w-full rounded-md px-3 py-2 text-left text-sm ${
-                selected === s.id ? "bg-brand-navy text-white" : "hover:bg-slate-100 text-brand-navy"
-              }`}
-            >
-              {s.name}
-            </button>
-          ))}
+      {loading ? (
+        <Card className="p-6 text-center text-sm text-slate-500">Loading services…</Card>
+      ) : rateCards.length === 0 ? (
+        <Card className="p-8 text-center text-sm text-slate-500">
+          No service tariffs configured in the database yet. Add rate cards via the Rate Cards manager to publish service lanes.
         </Card>
-
-        {service ? (
-          <Card className="space-y-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold text-brand-navy">{service.name}</h2>
-              <Badge tone={service.availability === "Available" ? "success" : "warning"}>{service.availability}</Badge>
-            </div>
-            <p className="font-mono text-xs text-slate-500">{service.reference}</p>
-            <p>{service.description}</p>
-            <p>
-              <span className="font-semibold text-brand-navy">Supported routes:</span> {service.routes}
-            </p>
-            <p>
-              <span className="font-semibold text-brand-navy">Customer category:</span> {service.customerCategory}
-            </p>
-            <p>
-              <span className="font-semibold text-brand-navy">Conditions:</span> {service.conditions}
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              <Button type="button" variant="secondary" disabled>
-                Edit configuration
-              </Button>
-              <Button type="button" disabled>
-                Activate service
-              </Button>
-            </div>
-          </Card>
-        ) : null}
-      </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {rateCards.map((s) => (
+            <Card key={s.id} className="space-y-2 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-semibold text-brand-navy">{s.name}</h2>
+                <Badge tone="success">{s.serviceType}</Badge>
+              </div>
+              <p className="text-slate-600">
+                Lane: {s.originZone} → {s.destinationZone}
+              </p>
+              <p className="text-slate-600">
+                Carrier: {s.carrier} · {s.weightBracketKg} kg
+              </p>
+              <p className="font-medium text-brand-navy">
+                Base ${s.baseRateUsd.toFixed(2)} + ${s.perKgUsd.toFixed(2)}/kg
+              </p>
+            </Card>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

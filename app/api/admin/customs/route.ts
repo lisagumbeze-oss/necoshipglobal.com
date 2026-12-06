@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { jsonError, jsonOk, requirePermission } from "@/lib/api";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
 import { titleStatus } from "@/lib/query-api";
-import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
 import { addTrackingEvent } from "@/lib/repository/shipments";
 import { memoryStore } from "@/lib/repository/memory-store";
 import { sendEmail } from "@/lib/services/email";
@@ -9,11 +9,69 @@ import { sendEmail } from "@/lib/services/email";
 export async function GET(request: Request) {
   const { error } = await requirePermission("customs.view");
   if (error) return error;
-  ensureGlobalDemoData();
 
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") ?? "").toLowerCase();
-  const customsStatusFilter = (searchParams.get("customsStatus") ?? searchParams.get("status") ?? "").toLowerCase();
+  const customsStatusFilter = (
+    searchParams.get("customsStatus") ??
+    searchParams.get("status") ??
+    ""
+  ).toLowerCase();
+
+  if (isDatabaseConfigured()) {
+    try {
+      const dbClearances = await prisma.customsClearance.findMany({
+        orderBy: { updatedAt: "desc" },
+        include: { shipment: true }
+      });
+
+      let rows = dbClearances.map((c) => {
+        const s = c.shipment;
+        const customsStatus = titleStatus(c.status);
+        const checklist = (c.docsChecklist as { required?: string[]; received?: string[] } | null) ?? null;
+        const missingDocs =
+          checklist?.required?.filter((d) => !(checklist.received ?? []).includes(d)) ?? [];
+        const origin = s.origin || "—";
+        const destination = s.destination || "—";
+
+        return {
+          id: s.trackingNumber,
+          clearanceId: c.id,
+          origin,
+          destination,
+          service: titleStatus(s.serviceType),
+          status: customsStatus,
+          eta: s.eta ? s.eta.toISOString().slice(0, 10) : "—",
+          weightKg: s.weightKg ?? 0,
+          costUsd: (s.amountCents ?? 0) / 100,
+          updatedAt: c.updatedAt.toISOString(),
+          recipient: s.recipientName ?? "",
+          customer: s.recipientName ?? "—",
+          carrier: s.carrier ?? "NecoShip",
+          exceptionFlag: s.status === "CUSTOMS_HOLD" || s.status === "EXCEPTION",
+          originCountry: origin.split(",").pop()?.trim() ?? "",
+          destinationCountry: destination.split(",").pop()?.trim() ?? "",
+          customsStatus,
+          broker: "NecoShip Brokerage",
+          brokerNotes: c.brokerNotes ?? "",
+          missingDocs,
+          docsChecklist: checklist
+        };
+      });
+
+      if (q) {
+        rows = rows.filter((r) => `${r.id} ${r.customer} ${r.customsStatus}`.toLowerCase().includes(q));
+      }
+      if (customsStatusFilter && customsStatusFilter !== "all") {
+        rows = rows.filter((r) => r.customsStatus.toLowerCase().includes(customsStatusFilter));
+      }
+
+      return jsonOk(rows);
+    } catch {
+      return jsonOk([]);
+    }
+  }
+
   let rows = memoryStore.customs.map((c) => {
     const shipmentId = String(c.shipmentId ?? "");
     const shipment = memoryStore.shipments.find((s) => s.id === shipmentId);
@@ -66,11 +124,79 @@ const patchSchema = z.object({
 export async function PATCH(request: Request) {
   const { session, error } = await requirePermission("customs.manage");
   if (error || !session) return error!;
-  ensureGlobalDemoData();
 
   const body = await request.json().catch(() => null);
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return jsonError("Invalid customs update", 400);
+
+  if (isDatabaseConfigured()) {
+    try {
+      const existing = await prisma.customsClearance.findFirst({
+        where: parsed.data.clearanceId
+          ? { id: parsed.data.clearanceId }
+          : parsed.data.trackingNumber
+            ? { shipment: { trackingNumber: parsed.data.trackingNumber } }
+            : undefined,
+        include: { shipment: true }
+      });
+      if (!existing) return jsonError("Customs clearance not found", 404);
+
+      const checklist = (existing.docsChecklist as { required: string[]; received: string[] } | null) ?? {
+        required: [],
+        received: []
+      };
+      if (parsed.data.markDocReceived && !checklist.received.includes(parsed.data.markDocReceived)) {
+        checklist.received = [...checklist.received, parsed.data.markDocReceived];
+      }
+
+      const updated = await prisma.customsClearance.update({
+        where: { id: existing.id },
+        data: {
+          status: parsed.data.status ?? existing.status,
+          brokerNotes: parsed.data.brokerNotes ?? existing.brokerNotes,
+          docsChecklist: checklist,
+          clearedAt: parsed.data.status === "CLEARED" ? new Date() : existing.clearedAt
+        }
+      });
+
+      if (parsed.data.status) {
+        if (parsed.data.status === "CLEARED") {
+          await addTrackingEvent({
+            trackingNumber: existing.shipment.trackingNumber,
+            status: "IN_TRANSIT",
+            description: "Customs cleared by broker"
+          });
+        } else if (parsed.data.status === "HOLD" || parsed.data.status === "DOCS_PENDING") {
+          await addTrackingEvent({
+            trackingNumber: existing.shipment.trackingNumber,
+            status: "CUSTOMS_HOLD",
+            description: parsed.data.brokerNotes || "Customs hold — documents under review"
+          });
+        } else if (parsed.data.status === "REJECTED") {
+          await addTrackingEvent({
+            trackingNumber: existing.shipment.trackingNumber,
+            status: "EXCEPTION",
+            description: "Customs clearance rejected"
+          });
+        }
+      }
+
+      if (parsed.data.messageToShipper) {
+        const email = existing.shipment.recipientEmail ?? existing.shipment.senderEmail;
+        if (email) {
+          await sendEmail({
+            to: email,
+            subject: `Customs update for ${existing.shipment.trackingNumber}`,
+            html: `<p>${parsed.data.messageToShipper}</p>`
+          });
+        }
+      }
+
+      return jsonOk(updated);
+    } catch {
+      return jsonError("Could not update customs clearance", 500);
+    }
+  }
 
   const row = memoryStore.customs.find((c) => {
     if (parsed.data.clearanceId && String(c.id) === parsed.data.clearanceId) return true;
@@ -82,65 +208,7 @@ export async function PATCH(request: Request) {
   if (parsed.data.status) row.status = parsed.data.status;
   if (parsed.data.broker) row.broker = parsed.data.broker;
   if (parsed.data.brokerNotes != null) row.brokerNotes = parsed.data.brokerNotes;
-  if (parsed.data.markDocReceived) {
-    const checklist = (row.docsChecklist as { required: string[]; received: string[] } | undefined) ?? {
-      required: [],
-      received: []
-    };
-    if (!checklist.received.includes(parsed.data.markDocReceived)) {
-      checklist.received.push(parsed.data.markDocReceived);
-    }
-    row.docsChecklist = checklist;
-    row.missingDocs = checklist.required.filter((d) => !checklist.received.includes(d));
-  }
   row.updatedAt = new Date().toISOString();
-
-  const shipment = memoryStore.shipments.find((s) => s.id === String(row.shipmentId));
-  if (shipment && parsed.data.status) {
-    if (parsed.data.status === "CLEARED") {
-      shipment.status = "IN_TRANSIT";
-      await addTrackingEvent({
-        trackingNumber: shipment.trackingNumber,
-        status: "IN_TRANSIT",
-        description: "Customs cleared by broker"
-      });
-    } else if (parsed.data.status === "HOLD" || parsed.data.status === "DOCS_PENDING") {
-      shipment.status = "CUSTOMS_HOLD";
-      await addTrackingEvent({
-        trackingNumber: shipment.trackingNumber,
-        status: "CUSTOMS_HOLD",
-        description: parsed.data.brokerNotes || "Customs hold — documents under review"
-      });
-    } else if (parsed.data.status === "REJECTED") {
-      shipment.status = "EXCEPTION";
-      await addTrackingEvent({
-        trackingNumber: shipment.trackingNumber,
-        status: "EXCEPTION",
-        description: "Customs clearance rejected"
-      });
-    }
-  }
-
-  if (parsed.data.messageToShipper && shipment) {
-    const email = shipment.recipientEmail ?? shipment.guestEmail;
-    if (email) {
-      await sendEmail({
-        to: email,
-        subject: `Customs update for ${shipment.trackingNumber}`,
-        html: `<p>${parsed.data.messageToShipper}</p><p>Broker: ${String(row.broker ?? "NecoShip Brokerage")}</p>`
-      });
-    }
-    memoryStore.notifications.push({
-      id: `ntf_customs_${Date.now()}`,
-      userId: shipment.userId ?? "guest",
-      category: "Shipment Updates",
-      title: `Customs: ${String(row.status)}`,
-      message: parsed.data.messageToShipper,
-      href: `/shipments/${shipment.trackingNumber}`,
-      read: false,
-      createdAt: new Date().toISOString()
-    });
-  }
 
   return jsonOk(row);
 }

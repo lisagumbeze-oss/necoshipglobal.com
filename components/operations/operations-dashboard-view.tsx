@@ -1,56 +1,124 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { Badge, Button, Card, ChartContainer, KpiCard } from "@/components/design-system";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { OpsDemoNote } from "@/components/operations/ops-demo-note";
-import { MapWorkspace } from "@/components/shell/app-chrome";
-import {
-  demoDeliveries,
-  demoExceptions,
-  demoManifests,
-  demoOpsEvents,
-  demoOpsShipments,
-  demoVehicles,
-  demoWarehouses,
-  getOpsOverviewStats
-} from "@/lib/demo/operations-fixtures";
-import { EXCEPTION_STATUS_CONFIG, OPS_SHIPMENT_PHASE_CONFIG } from "@/lib/demo/operations-status";
-import {
-  AlertTriangle,
-  Map as MapIcon,
-  Package,
-  Truck,
-  Warehouse
-} from "lucide-react";
+import { apiFetch } from "@/lib/client-api";
+import { AlertTriangle, Package, Truck, Warehouse } from "lucide-react";
+
+type KpiData = {
+  shipments: number;
+  activeShipments: number;
+  inTransit: number;
+  delivered: number;
+  exceptions: number;
+  openClaims: number;
+};
+
+type ShipmentRow = {
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  status: string;
+  statusCode: string;
+  service: string;
+};
+
+type ExceptionRow = {
+  id: string;
+  trackingNumber: string;
+  type: string;
+  priority: string;
+  region: string;
+  note: string;
+};
+
+type DriverRow = {
+  id: string;
+  name: string;
+  status: string;
+  region: string;
+};
+
+type WarehouseData = {
+  locations: Array<{ id: string; code: string; name: string }>;
+  movements: Array<{ id: string }>;
+};
+
+type AuditRow = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  actor: string;
+  createdAt: string;
+};
 
 export function OperationsDashboardView() {
-  const stats = getOpsOverviewStats();
-  const recent = demoOpsShipments.slice(0, 6);
-  const openExceptions = demoExceptions.filter((e) => !["RESOLVED", "CLOSED"].includes(e.status));
-  const alerts = demoOpsEvents
-    .filter((e) =>
-      ["Exception Recorded", "Delivery Attempted", "Ready for Dispatch", "Out for Delivery"].includes(e.category)
-    )
-    .slice(0, 5);
-  const chartMax = Math.max(stats.total, 1);
+  const [kpis, setKpis] = useState<KpiData>({
+    shipments: 0,
+    activeShipments: 0,
+    inTransit: 0,
+    delivered: 0,
+    exceptions: 0,
+    openClaims: 0
+  });
+  const [shipments, setShipments] = useState<ShipmentRow[]>([]);
+  const [exceptions, setExceptions] = useState<ExceptionRow[]>([]);
+  const [drivers, setDrivers] = useState<DriverRow[]>([]);
+  const [warehouse, setWarehouse] = useState<WarehouseData>({ locations: [], movements: [] });
+  const [events, setEvents] = useState<AuditRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      apiFetch<KpiData>("/api/admin/kpis"),
+      apiFetch<ShipmentRow[]>("/api/admin/shipments"),
+      apiFetch<ExceptionRow[]>("/api/admin/exceptions"),
+      apiFetch<DriverRow[]>("/api/admin/drivers"),
+      apiFetch<WarehouseData>("/api/admin/warehouse"),
+      apiFetch<{ auditLogs: AuditRow[] }>("/api/admin/system-logs")
+    ]).then(([kpiRes, shipRes, excRes, drvRes, whRes, logRes]) => {
+      if (!active) return;
+      if (kpiRes.ok) setKpis(kpiRes.data);
+      if (shipRes.ok) setShipments(shipRes.data ?? []);
+      if (excRes.ok) setExceptions(excRes.data ?? []);
+      if (drvRes.ok) setDrivers(drvRes.data ?? []);
+      if (whRes.ok) setWarehouse({ locations: whRes.data.locations ?? [], movements: whRes.data.movements ?? [] });
+      if (logRes.ok) setEvents(logRes.data.auditLogs ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const booked = shipments.filter((s) => ["BOOKED", "LABEL_CREATED"].includes(s.statusCode)).length;
+  const pickedUp = shipments.filter((s) => s.statusCode === "PICKED_UP").length;
+  const inTransit = shipments.filter((s) => s.statusCode === "IN_TRANSIT").length;
+  const outForDelivery = shipments.filter((s) => s.statusCode === "OUT_FOR_DELIVERY").length;
+  const delivered = shipments.filter((s) => s.statusCode === "DELIVERED").length;
+  const holds = shipments.filter((s) => ["EXCEPTION", "ON_HOLD", "CUSTOMS_HOLD"].includes(s.statusCode)).length;
+  const chartMax = Math.max(shipments.length, 1);
 
   const phaseRows = [
-    { label: "Awaiting collection", value: stats.awaitingCollection, tone: "bg-slate-400" },
-    { label: "Processing", value: stats.processing, tone: "bg-brand-warning" },
-    { label: "Ready for dispatch", value: stats.readyDispatch, tone: "bg-brand-yellow" },
-    { label: "In transit", value: stats.inTransit, tone: "bg-brand-info" },
-    { label: "Out for delivery", value: stats.outForDelivery, tone: "bg-brand-warning" },
-    { label: "Delivered", value: stats.delivered, tone: "bg-brand-success" },
-    { label: "Delayed / exception", value: stats.delayed + stats.exceptions, tone: "bg-brand-danger" }
+    { label: "Booked / Labeled", value: booked, tone: "bg-slate-400" },
+    { label: "Picked up", value: pickedUp, tone: "bg-brand-warning" },
+    { label: "In transit", value: inTransit, tone: "bg-brand-info" },
+    { label: "Out for delivery", value: outForDelivery, tone: "bg-brand-yellow" },
+    { label: "Delivered", value: delivered, tone: "bg-brand-success" },
+    { label: "Holds & exceptions", value: holds, tone: "bg-brand-danger" }
   ];
+
+  const onDutyDrivers = drivers.filter((d) => d.status === "On Duty").length;
 
   return (
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="Operations control tower"
-        description="UI-44 logistics command overview. Demonstration fixtures only — partner carriers are not claimed as NECO-owned assets."
+        description={loading ? "Loading operational telemetry…" : "Live logistics command overview from database records."}
         actions={
           <>
             <Link href={"/admin/dispatch/queue" as never}>
@@ -63,40 +131,28 @@ export function OperationsDashboardView() {
         }
       />
 
-      <OpsDemoNote title="No live GPS or telemetry">
-        <p>
-          Map panels remain placeholders until operational feeds are connected. Figures below are labelled
-          demonstration counts — not live network volume. This control tower is part of the unified Admin console.
-        </p>
-      </OpsDemoNote>
-
-      {/* Operational status cards */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Active shipments" value={stats.total} hint="Demonstration count" tone="info" icon={<Package size={18} aria-hidden />} />
-        <KpiCard label="Ready for dispatch" value={stats.readyDispatch} hint="Facility staging" tone="warning" />
-        <KpiCard label="Open exceptions" value={stats.openExceptionCases} hint="Requires attention" tone="danger" icon={<AlertTriangle size={18} aria-hidden />} />
+        <KpiCard label="Active shipments" value={kpis.activeShipments} tone="info" icon={<Package size={18} aria-hidden />} />
+        <KpiCard label="In transit" value={kpis.inTransit} tone="warning" />
+        <KpiCard label="Exceptions & holds" value={kpis.exceptions} tone="danger" icon={<AlertTriangle size={18} aria-hidden />} />
         <KpiCard
-          label="Fleet available"
-          value={`${stats.vehiclesAvailable}/${stats.vehiclesTotal}`}
-          hint={`${stats.vehiclesAssigned} assigned (demo)`}
+          label="Drivers on duty"
+          value={`${onDutyDrivers}/${drivers.length}`}
           tone="success"
           icon={<Truck size={18} aria-hidden />}
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Manifests ready" value={stats.manifestsReady} hint={`${stats.manifestsDeparted} departed (demo)`} tone="info" />
-        <KpiCard label="Warehouse backlog" value={stats.warehouseAwaiting} hint="Processing + dispatch prep" tone="warning" icon={<Warehouse size={18} aria-hidden />} />
-        <KpiCard label="Out for delivery" value={stats.outForDelivery} hint="Last-mile sample" tone="warning" />
-        <KpiCard label="Maintenance due" value={stats.maintenanceDue} hint="Schedule fixtures" tone="default" />
+        <KpiCard label="Total shipments" value={kpis.shipments} tone="info" />
+        <KpiCard label="Warehouse facilities" value={warehouse.locations.length} tone="warning" icon={<Warehouse size={18} aria-hidden />} />
+        <KpiCard label="Warehouse movements" value={warehouse.movements.length} tone="default" />
+        <KpiCard label="Open claims" value={kpis.openClaims} tone="default" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_0.9fr]">
-        <ChartContainer
-          title="Shipment activity"
-          description="Phase mix for demonstration shipments — not live operational volume."
-        >
-          <div className="space-y-3" role="img" aria-label="Demonstration shipment phase distribution">
+        <ChartContainer title="Shipment pipeline" description="Live status distribution across all shipments.">
+          <div className="space-y-3" role="img" aria-label="Shipment pipeline distribution">
             {phaseRows.map((row) => (
               <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between text-sm">
@@ -106,7 +162,7 @@ export function OperationsDashboardView() {
                 <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
                   <div
                     className={`h-full rounded-full ${row.tone}`}
-                    style={{ width: `${Math.max(row.value ? 8 : 0, (row.value / chartMax) * 100)}%` }}
+                    style={{ width: `${row.value ? Math.max(8, (row.value / chartMax) * 100) : 0}%` }}
                   />
                 </div>
               </div>
@@ -121,28 +177,23 @@ export function OperationsDashboardView() {
               Manage
             </Link>
           </div>
-          {openExceptions.length === 0 ? (
-            <p className="ns-body">No open demonstration exceptions.</p>
+          {exceptions.length === 0 ? (
+            <p className="ns-body">No active exception records in the database.</p>
           ) : (
             <ul className="space-y-2">
-              {openExceptions.slice(0, 5).map((ex) => (
+              {exceptions.slice(0, 5).map((ex) => (
                 <li key={ex.id} className="rounded-input border border-ns-border px-3 py-2 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                       href={`/admin/operations/exceptions/${ex.id}` as never}
                       className="font-mono font-semibold text-brand-navy hover:underline"
                     >
-                      {ex.reference}
+                      {ex.trackingNumber}
                     </Link>
-                    <OpsStatusBadge
-                      label={EXCEPTION_STATUS_CONFIG[ex.status].label}
-                      tone={EXCEPTION_STATUS_CONFIG[ex.status].tone}
-                    />
+                    <Badge tone="danger">{ex.priority}</Badge>
                   </div>
-                  <p className="mt-1 text-slate-600">{ex.summary}</p>
-                  <p className="ns-meta mt-1">
-                    {ex.priority} · {ex.department}
-                  </p>
+                  <p className="mt-1 text-slate-600">{ex.note || ex.type}</p>
+                  <p className="ns-meta mt-1">{ex.region}</p>
                 </li>
               ))}
             </ul>
@@ -150,165 +201,61 @@ export function OperationsDashboardView() {
         </Card>
       </div>
 
-      {/* UI-32 style map/detail split — non-live placeholder */}
-      <MapWorkspace
-        list={
-          <div className="space-y-3 p-4">
-            <h2 className="ns-card-title">Dispatch summary</h2>
-            <p className="ns-meta">UI-26 board preview — not live assignment mutations.</p>
-            <ul className="space-y-2 text-sm">
-              {demoManifests.slice(0, 5).map((m) => (
-                <li key={m.id} className="rounded-input border border-ns-border px-3 py-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-brand-navy">{m.reference}</p>
-                    <Badge tone={m.status === "READY" ? "warning" : m.status === "DEPARTED" ? "success" : "default"}>
-                      {m.status}
-                    </Badge>
-                  </div>
-                  <p className="ns-meta mt-1">
-                    {m.departureLocation} → {m.destination} · {m.packageCount} pkgs
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <Link href={"/admin/dispatch/queue" as never} className="text-sm font-semibold text-brand-navy hover:underline">
-              Open dispatch board
-            </Link>
-          </div>
-        }
-        map={
-          <div className="flex h-full min-h-[18rem] flex-col items-center justify-center gap-3 p-6 text-center">
-            <MapIcon className="text-brand-navy/40" size={36} aria-hidden />
-            <p className="ns-card-title">Map workspace (non-live)</p>
-            <p className="ns-body max-w-sm">
-              Honest placeholder for Mapbox when configured. No simulated GPS movement or live vehicle pins are shown.
-            </p>
-            <Link href={"/admin/dispatch/routes" as never}>
-              <Button variant="secondary" size="sm">
-                Route plans
-              </Button>
-            </Link>
-          </div>
-        }
-      />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Fleet availability</h2>
-            <Link href={"/admin/fleet/vehicles" as never} className="text-sm font-semibold text-brand-navy hover:underline">
-              Fleet
-            </Link>
-          </div>
-          <ul className="space-y-2 text-sm">
-            {demoVehicles.slice(0, 4).map((v) => (
-              <li key={v.id} className="flex items-center justify-between gap-2 rounded-input border border-ns-border px-3 py-2">
-                <div>
-                  <p className="font-mono font-semibold text-brand-navy">{v.reference}</p>
-                  <p className="ns-meta">{v.category}</p>
-                </div>
-                <Badge tone={v.status === "AVAILABLE" ? "success" : "warning"}>{v.status.replaceAll("_", " ")}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Warehouse activity</h2>
-            <Link href={"/admin/warehouses/dispatch" as never} className="text-sm font-semibold text-brand-navy hover:underline">
-              Loading
-            </Link>
-          </div>
-          {demoWarehouses.map((w) => (
-            <div key={w.code} className="rounded-input border border-ns-border px-3 py-2 text-sm">
-              <p className="font-semibold text-brand-navy">
-                {w.code} · {w.name}
-              </p>
-              <p className="ns-meta">
-                Processing {w.awaitingProcessing} · Dispatch {w.awaitingDispatch} (demo)
-              </p>
-            </div>
-          ))}
-          <p className="ns-meta">
-            Staging {stats.stagingPackages} · Loaded {stats.loadedPackages} (custody fixtures)
-          </p>
-        </Card>
-
-        <Card className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Operational alerts</h2>
-            <Link href={"/admin/operations/activities" as never} className="text-sm font-semibold text-brand-navy hover:underline">
-              Timeline
-            </Link>
-          </div>
-          <ul className="space-y-2">
-            {alerts.map((e) => (
-              <li key={e.id} className="rounded-input border border-ns-border px-3 py-2 text-sm">
-                <p className="font-medium text-brand-navy">{e.category}</p>
-                <p className="ns-meta">
-                  {e.trackingNumber} · {e.location}
-                </p>
-                <p className="ns-meta">{new Date(e.at).toLocaleString()}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Recent operational events</h2>
+            <h2 className="ns-card-title">Recent audit events</h2>
             <Link href={"/admin/operations/activities" as never} className="text-sm font-semibold text-brand-navy hover:underline">
               All activity
             </Link>
           </div>
-          <ul className="divide-y divide-ns-border text-sm">
-            {demoOpsEvents.slice(0, 6).map((e) => (
-              <li key={e.id} className="py-2.5">
-                <p className="font-medium text-brand-navy">{e.category}</p>
-                <p className="ns-meta">
-                  {e.trackingNumber} · {e.location} · {new Date(e.at).toLocaleString()}
-                </p>
-                <p className="mt-1 text-slate-600">{e.notes}</p>
-              </li>
-            ))}
-          </ul>
+          {events.length === 0 ? (
+            <p className="text-sm text-slate-500">No recent operational events recorded.</p>
+          ) : (
+            <ul className="divide-y divide-ns-border text-sm">
+              {events.slice(0, 6).map((e) => (
+                <li key={e.id} className="py-2.5">
+                  <p className="font-medium text-brand-navy">{e.action}</p>
+                  <p className="ns-meta">
+                    {e.entityType} · {e.entityId} · {e.actor} · {new Date(e.createdAt).toLocaleString()}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Shipment activity board</h2>
+            <h2 className="ns-card-title">Recent shipments</h2>
             <Link href={"/admin/operations/shipments" as never} className="text-sm font-semibold text-brand-navy hover:underline">
               All shipments
             </Link>
           </div>
-          <ul className="divide-y divide-ns-border">
-            {recent.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                <div>
-                  <Link
-                    href={`/admin/operations/shipments/${s.trackingNumber}` as never}
-                    className="font-mono font-semibold text-brand-navy hover:underline"
-                  >
-                    {s.trackingNumber}
-                  </Link>
-                  <p className="ns-meta">
-                    {s.origin} → {s.destination}
-                  </p>
-                </div>
-                <OpsStatusBadge
-                  label={OPS_SHIPMENT_PHASE_CONFIG[s.phase].label}
-                  tone={OPS_SHIPMENT_PHASE_CONFIG[s.phase].tone}
-                />
-              </li>
-            ))}
-          </ul>
-          <p className="ns-meta">
-            Deliveries sample: {demoDeliveries.filter((d) => d.status === "OUT_FOR_DELIVERY").length} out for delivery ·{" "}
-            {demoDeliveries.filter((d) => d.status === "DELIVERED").length} delivered (demo)
-          </p>
+          {shipments.length === 0 ? (
+            <p className="text-sm text-slate-500">No shipments recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-ns-border">
+              {shipments.slice(0, 6).map((s) => (
+                <li key={s.trackingNumber} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <div>
+                    <Link
+                      href={`/admin/operations/shipments/${s.trackingNumber}` as never}
+                      className="font-mono font-semibold text-brand-navy hover:underline"
+                    >
+                      {s.trackingNumber}
+                    </Link>
+                    <p className="ns-meta">
+                      {s.origin} → {s.destination}
+                    </p>
+                  </div>
+                  <Badge tone={s.statusCode === "DELIVERED" ? "success" : s.statusCode === "EXCEPTION" || s.statusCode === "ON_HOLD" ? "danger" : "info"}>
+                    {s.status}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
     </section>

@@ -3,38 +3,27 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Input } from "@/components/design-system/ui";
 import { apiFetch } from "@/lib/client-api";
-import { demoRecipientPortal } from "@/lib/demo/customer-fixtures";
-
-const DEMO_COLLECTION_POINTS = demoRecipientPortal.collectionPoints;
 
 /**
  * Receiver controls for the public tracking hub.
- * With a real token: PATCH /api/recipient/[token].
- * Without a token on demo shipments: local demo-only preferences (labelled).
+ * Requires a valid recipient token for PATCH /api/recipient/[token].
  */
 export function RecipientActionsPanel({
   token,
-  demonstration = false,
   trackingNumber
 }: {
   token?: string | null;
   demonstration?: boolean;
   trackingNumber?: string;
 }) {
-  const [instructions, setInstructions] = useState(demoRecipientPortal.deliveryInstructions);
+  const [instructions, setInstructions] = useState("");
   const [rescheduleDate, setRescheduleDate] = useState("");
   const [rescheduleWindow, setRescheduleWindow] = useState("09:00–12:00");
-  const [collectionPointId, setCollectionPointId] = useState(DEMO_COLLECTION_POINTS[0]?.id ?? "");
+  const [collectionPointNote, setCollectionPointNote] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [pod, setPod] = useState<{ signedBy?: string; capturedAt?: string; notes?: string } | null>(
-    demonstration ? demoRecipientPortal.proofOfDelivery : null
-  );
-  const [exceptionMessage, setExceptionMessage] = useState<string | null>(
-    demonstration ? demoRecipientPortal.exceptionMessage : null
-  );
-
-  const canMutate = Boolean(token) || demonstration;
+  const [pod, setPod] = useState<{ signedBy?: string; capturedAt?: string; notes?: string } | null>(null);
+  const [exceptionMessage, setExceptionMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -53,12 +42,9 @@ export function RecipientActionsPanel({
     };
   }, [token]);
 
-  async function patchRecipient(body: Record<string, unknown>, demoNotice: string) {
+  async function patchRecipient(body: Record<string, unknown>) {
+    if (!token) return;
     setNotice("");
-    if (!token) {
-      setNotice(demoNotice);
-      return;
-    }
     setBusy(true);
     const result = await apiFetch(`/api/recipient/${encodeURIComponent(token)}`, {
       method: "PATCH",
@@ -72,33 +58,28 @@ export function RecipientActionsPanel({
     setNotice("Preference saved for this shipment.");
   }
 
-  if (!canMutate) {
+  if (!token) {
     return (
       <Card className="space-y-2 text-sm text-slate-600">
         <p className="font-semibold text-brand-navy">Receiver actions</p>
         <p>
-          Delivery preferences open when you use a secure recipient link from your booking confirmation. Tracking alone
-          stays read-only.
+          Delivery preferences open when you use your secure recipient link from your booking confirmation. Public
+          tracking stays read-only.
         </p>
       </Card>
     );
   }
-
-  const selectedPoint = DEMO_COLLECTION_POINTS.find((cp) => cp.id === collectionPointId);
 
   return (
     <div className="space-y-4">
       <Card className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold text-brand-navy">Receiver dashboard</p>
-          {demonstration && !token ? <Badge tone="warning">Demonstration controls</Badge> : null}
-          {token ? <Badge tone="success">Secure token</Badge> : null}
+          <Badge tone="success">Secure token</Badge>
         </div>
         <p className="ns-meta">
           {trackingNumber ? `Shipment ${trackingNumber}. ` : null}
-          {token
-            ? "Changes are sent with your recipient token."
-            : "Demonstration preferences stay local — not sent to Production."}
+          Changes are saved directly to your shipment record.
         </p>
       </Card>
 
@@ -109,17 +90,13 @@ export function RecipientActionsPanel({
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
           aria-label="Delivery instructions"
+          placeholder="Add gate code or drop-off instructions…"
         />
         <Button
           type="button"
           variant="secondary"
           disabled={busy}
-          onClick={() =>
-            void patchRecipient(
-              { action: "instructions", deliveryInstructions: instructions },
-              "Demonstration preference saved locally — not sent to Production."
-            )
-          }
+          onClick={() => void patchRecipient({ action: "instructions", deliveryInstructions: instructions })}
         >
           Save instructions
         </Button>
@@ -144,16 +121,13 @@ export function RecipientActionsPanel({
             }
             const start = new Date(`${rescheduleDate}T09:00:00`);
             const end = new Date(start.getTime() + 3 * 3600000);
-            void patchRecipient(
-              {
-                action: "appointment",
-                appointmentStart: start.toISOString(),
-                appointmentEnd: end.toISOString(),
-                preferredWindow: rescheduleWindow,
-                notes: rescheduleWindow
-              },
-              "Demonstration reschedule request recorded locally."
-            );
+            void patchRecipient({
+              action: "appointment",
+              appointmentStart: start.toISOString(),
+              appointmentEnd: end.toISOString(),
+              preferredWindow: rescheduleWindow,
+              notes: rescheduleWindow
+            });
           }}
         >
           Request reschedule
@@ -161,39 +135,25 @@ export function RecipientActionsPanel({
       </Card>
 
       <Card className="space-y-3">
-        <h2 className="font-semibold text-brand-navy">Collection point</h2>
-        <select
-          className="focus-ring h-11 w-full rounded-input border border-slate-300 bg-white px-3 text-sm"
-          value={collectionPointId}
-          onChange={(e) => setCollectionPointId(e.target.value)}
-          aria-label="Collection point"
-        >
-          {DEMO_COLLECTION_POINTS.map((cp) => (
-            <option key={cp.id} value={cp.id}>
-              {cp.name}
-            </option>
-          ))}
-        </select>
-        {selectedPoint ? (
-          <p className="text-xs text-slate-500">
-            {selectedPoint.address} · {selectedPoint.hours}
-          </p>
-        ) : null}
+        <h2 className="font-semibold text-brand-navy">Hold for pickup</h2>
+        <Input
+          value={collectionPointNote}
+          onChange={(e) => setCollectionPointNote(e.target.value)}
+          placeholder="Preferred collection hub or note…"
+          aria-label="Collection point preference"
+        />
         <Button
           type="button"
           variant="secondary"
           disabled={busy}
           onClick={() =>
-            void patchRecipient(
-              {
-                action: "hold",
-                notes: selectedPoint ? `${selectedPoint.name} — ${selectedPoint.address}` : "Collection point"
-              },
-              "Demonstration collection-point preference saved locally."
-            )
+            void patchRecipient({
+              action: "hold",
+              notes: collectionPointNote || "Hold for recipient collection"
+            })
           }
         >
-          Select collection point
+          Request collection hold
         </Button>
       </Card>
 

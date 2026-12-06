@@ -1,31 +1,64 @@
-import { Card } from "@/components/design-system/ui";
+"use client";
+
+import { useEffect, useState } from "react";
+import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { demoManifests } from "@/lib/demo/operations-fixtures";
-import { MANIFEST_STATUS_CONFIG } from "@/lib/demo/operations-status";
+import { apiFetch } from "@/lib/client-api";
+
+type PickupRow = {
+  id: string;
+  trackingNumber: string;
+  origin: string | null;
+  destination: string | null;
+  scheduledStart: string;
+  status: string;
+};
 
 export default function DispatchHistoryPage() {
-  const history = demoManifests.filter((m) => ["COMPLETED", "CANCELLED", "DEPARTED"].includes(m.status));
+  const [pickups, setPickups] = useState<PickupRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<PickupRow[]>("/api/admin/pickups").then((res) => {
+      if (!active) return;
+      if (res.ok && Array.isArray(res.data)) setPickups(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const history = pickups.filter((p) => ["COMPLETED", "CANCELLED"].includes(p.status));
 
   return (
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
         title="Dispatch history"
-        description="Completed, departed and cancelled demonstration manifests."
+        description="Completed and cancelled dispatch records."
       />
-      <div className="grid gap-3">
-        {history.map((m) => (
-          <Card key={m.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <div>
-              <p className="font-mono font-semibold text-brand-navy">{m.reference}</p>
-              <p className="text-slate-600">
-                {m.departureLocation} → {m.destination} · {new Date(m.plannedDeparture).toLocaleString()}
-              </p>
-            </div>
-            <OpsStatusBadge label={MANIFEST_STATUS_CONFIG[m.status].label} tone={MANIFEST_STATUS_CONFIG[m.status].tone} />
-          </Card>
-        ))}
-      </div>
+      {loading ? (
+        <Card className="p-6 text-sm text-slate-500">Loading history…</Card>
+      ) : history.length === 0 ? (
+        <Card className="p-8 text-center text-sm text-slate-500">
+          No historical dispatch records in the database.
+        </Card>
+      ) : (
+        <div className="grid gap-3">
+          {history.map((m) => (
+            <Card key={m.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div>
+                <p className="font-mono font-semibold text-brand-navy">{m.trackingNumber}</p>
+                <p className="text-slate-600">
+                  {m.origin || "—"} → {m.destination || "—"} · {new Date(m.scheduledStart).toLocaleString()}
+                </p>
+              </div>
+              <Badge tone="success">{m.status}</Badge>
+            </Card>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

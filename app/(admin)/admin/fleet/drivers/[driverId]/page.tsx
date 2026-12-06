@@ -1,76 +1,84 @@
-import Link from "next/link";
-import { Button, Card } from "@/components/design-system/ui";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { demoDeliveries, demoVehicles, getDriver } from "@/lib/demo/operations-fixtures";
-import { DRIVER_AVAILABILITY_CONFIG } from "@/lib/demo/operations-status";
+"use client";
 
-export default function DriverDetailPage({ params }: { params: { driverId: string } }) {
-  const driver = getDriver(params.driverId);
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card } from "@/components/design-system/ui";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { apiFetch } from "@/lib/client-api";
+
+type DriverRow = {
+  id: string;
+  name: string;
+  region: string;
+  status: "On Duty" | "Off Duty";
+  currentAssignments: number;
+  rating: number;
+};
+
+export default function DriverDetailPage() {
+  const params = useParams<{ driverId: string }>();
+  const [drivers, setDrivers] = useState<DriverRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<DriverRow[]>("/api/admin/drivers").then((res) => {
+      if (!active) return;
+      if (res.ok && Array.isArray(res.data)) setDrivers(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-ns-xl space-y-4">
+        <DashboardPageHeader title="Driver profile" description="Loading driver record…" />
+      </section>
+    );
+  }
+
+  const driver = drivers.find((d) => d.id === params.driverId);
+
   if (!driver) {
     return (
       <section className="mx-auto max-w-ns-xl space-y-4">
-        <DashboardPageHeader title="Driver not found" description="No demonstration driver matches." />
+        <DashboardPageHeader title="Driver not found" description="No driver profile matches this ID." />
         <Link href={"/admin/fleet/drivers" as never}>
           <Button variant="secondary">Back</Button>
         </Link>
       </section>
     );
   }
-  const vehicle = demoVehicles.find((v) => v.id === driver.assignedVehicleId);
-  const history = demoDeliveries.filter((d) => d.driverId === driver.id);
 
   return (
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
         title={driver.name}
-        description={`${driver.reference} · ${driver.region}`}
+        description={`Region ${driver.region}`}
         actions={
           <Link href={"/admin/fleet/drivers" as never}>
             <Button variant="secondary">Directory</Button>
           </Link>
         }
       />
-      <Card className="flex justify-between gap-2">
-        <p className="text-sm text-slate-600">Profile status: {driver.profileStatus}</p>
-        <OpsStatusBadge
-          label={DRIVER_AVAILABILITY_CONFIG[driver.availability].label}
-          tone={DRIVER_AVAILABILITY_CONFIG[driver.availability].tone}
-        />
+      <Card className="flex justify-between gap-2 text-sm">
+        <span className="text-slate-600">Current assignments: {driver.currentAssignments}</span>
+        <Badge tone={driver.status === "On Duty" ? "success" : "warning"}>{driver.status}</Badge>
       </Card>
       <Card className="grid gap-3 text-sm sm:grid-cols-2">
-        <Field label="Email" value={driver.email} />
-        <Field label="Phone" value={driver.phone} />
-        <Field label="Licence category" value={driver.licenceCategory} />
-        <Field label="Licence expiry" value={driver.licenceExpiry} />
-        <Field label="Assigned vehicle" value={vehicle?.reference ?? "Unassigned"} />
-      </Card>
-      <Card className="space-y-2">
-        <h2 className="font-semibold text-brand-navy">Delivery history (demo)</h2>
-        {history.length === 0 ? (
-          <p className="text-sm text-slate-500">No demonstration deliveries linked.</p>
-        ) : (
-          <ul className="space-y-1 text-sm">
-            {history.map((h) => (
-              <li key={h.id}>
-                <Link href={`/admin/deliveries/${h.id}` as never} className="font-mono text-brand-navy hover:underline">
-                  {h.reference}
-                </Link>{" "}
-                · {h.status.replaceAll("_", " ")}
-              </li>
-            ))}
-          </ul>
-        )}
+        <div>
+          <p className="text-xs font-semibold uppercase text-slate-500">Region</p>
+          <p className="mt-1 text-brand-navy">{driver.region}</p>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase text-slate-500">Rating</p>
+          <p className="mt-1 text-brand-navy">{driver.rating > 0 ? driver.rating.toFixed(1) : "Not rated"}</p>
+        </div>
       </Card>
     </section>
-  );
-}
-
-function Field({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className="mt-1 text-brand-navy">{value}</p>
-    </div>
   );
 }

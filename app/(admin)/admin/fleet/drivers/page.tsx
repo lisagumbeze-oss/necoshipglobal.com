@@ -1,57 +1,86 @@
+"use client";
+
 import Link from "next/link";
-import { Card } from "@/components/design-system/ui";
+import { useEffect, useState } from "react";
+import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { demoDrivers, demoVehicles } from "@/lib/demo/operations-fixtures";
-import { DRIVER_AVAILABILITY_CONFIG } from "@/lib/demo/operations-status";
+import { apiFetch } from "@/lib/client-api";
+
+type DriverRow = {
+  id: string;
+  name: string;
+  region: string;
+  status: "On Duty" | "Off Duty";
+  currentAssignments: number;
+  rating: number;
+};
 
 export default function FleetDriversPage() {
+  const [drivers, setDrivers] = useState<DriverRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<DriverRow[]>("/api/admin/drivers").then((res) => {
+      if (!active) return;
+      if (res.ok && Array.isArray(res.data)) setDrivers(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
         title="Driver directory"
-        description="Demonstration drivers aligned with DriverProfile concepts. Availability is UI status — not live duty telemetry."
+        description="Registered fleet driver profiles from the database."
       />
       <Card className="overflow-x-auto p-0">
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Contact</th>
-              <th className="px-4 py-3">Licence</th>
-              <th className="px-4 py-3">Expiry</th>
-              <th className="px-4 py-3">Vehicle</th>
-              <th className="px-4 py-3">Availability</th>
+              <th className="px-4 py-3">Driver</th>
+              <th className="px-4 py-3">Region</th>
+              <th className="px-4 py-3">Assignments</th>
+              <th className="px-4 py-3">Rating</th>
+              <th className="px-4 py-3">Status</th>
             </tr>
           </thead>
           <tbody>
-            {demoDrivers.map((d) => {
-              const vehicle = demoVehicles.find((v) => v.id === d.assignedVehicleId);
-              return (
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  Loading drivers…
+                </td>
+              </tr>
+            ) : drivers.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-500">
+                  No driver profiles registered in the database.
+                </td>
+              </tr>
+            ) : (
+              drivers.map((d) => (
                 <tr key={d.id} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-3">
-                    <Link href={`/admin/fleet/drivers/${d.id}` as never} className="font-mono font-semibold text-brand-navy hover:underline">
-                      {d.reference}
+                    <Link
+                      href={`/admin/fleet/drivers/${d.id}` as never}
+                      className="font-semibold text-brand-navy hover:underline"
+                    >
+                      {d.name}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 font-semibold text-brand-navy">{d.name}</td>
+                  <td className="px-4 py-3">{d.region}</td>
+                  <td className="px-4 py-3">{d.currentAssignments}</td>
+                  <td className="px-4 py-3">{d.rating > 0 ? d.rating.toFixed(1) : "—"}</td>
                   <td className="px-4 py-3">
-                    <span className="block">{d.email}</span>
-                    <span className="text-xs text-slate-500">{d.phone}</span>
-                  </td>
-                  <td className="px-4 py-3">{d.licenceCategory}</td>
-                  <td className="px-4 py-3">{d.licenceExpiry}</td>
-                  <td className="px-4 py-3">{vehicle?.reference ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    <OpsStatusBadge
-                      label={DRIVER_AVAILABILITY_CONFIG[d.availability].label}
-                      tone={DRIVER_AVAILABILITY_CONFIG[d.availability].tone}
-                    />
+                    <Badge tone={d.status === "On Duty" ? "success" : "warning"}>{d.status}</Badge>
                   </td>
                 </tr>
-              );
-            })}
+              ))
+            )}
           </tbody>
         </table>
       </Card>

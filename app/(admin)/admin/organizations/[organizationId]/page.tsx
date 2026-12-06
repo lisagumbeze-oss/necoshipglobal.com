@@ -2,20 +2,58 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
-import {
-  demoAdminContracts,
-  demoAdminInvoices,
-  demoAdminShipments,
-  demoAdminStaff,
-  getAdminOrganization
-} from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
+
+type OrgDetail = {
+  id: string;
+  name: string;
+  accountType: string;
+  billingEmail?: string | null;
+  creditLimitCents?: number | null;
+  members: Array<{
+    id: string;
+    role: string;
+    user: { id: string; name: string | null; email: string };
+  }>;
+  shipments: Array<{
+    trackingNumber: string;
+    origin?: string | null;
+    destination?: string | null;
+    status: string;
+    serviceType: string;
+    amountCents?: number | null;
+  }>;
+};
 
 export default function AdminOrganizationDetailPage() {
   const params = useParams<{ organizationId: string }>();
-  const org = getAdminOrganization(params.organizationId);
+  const [org, setOrg] = useState<OrgDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<OrgDetail | null>(
+      `/api/admin/customers?resource=organizations&id=${encodeURIComponent(params.organizationId)}`
+    ).then((res) => {
+      if (!active) return;
+      if (res.ok && res.data) setOrg(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [params.organizationId]);
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-6xl space-y-5">
+        <DashboardPageHeader title="Organization" description="Loading organization profile…" />
+      </section>
+    );
+  }
 
   if (!org) {
     return (
@@ -28,131 +66,92 @@ export default function AdminOrganizationDetailPage() {
     );
   }
 
-  const shipments = demoAdminShipments.filter((s) => s.organization === org.name);
-  const contracts = demoAdminContracts.filter((c) => c.organization === org.name);
-  const invoices = demoAdminInvoices.filter((i) => i.billingParty === org.name);
-
   return (
     <section className="mx-auto max-w-6xl space-y-5">
       <DashboardPageHeader
         title={org.name}
-        description={`${org.reference} · Demonstration organization workspace (tenant-scoped view)`}
+        description={`Tenant-scoped organization workspace · ${org.accountType}`}
         actions={
           <Link href={"/admin/organizations" as never} className="text-sm font-semibold text-brand-navy hover:underline">
             Back
           </Link>
         }
       />
-      <AdminUiNote>
-        This detail view shows only demonstration records for <strong>{org.name}</strong>. Confidential information from
-        other organizations is never exposed here.
-      </AdminUiNote>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {[
-          { label: "Account status", value: org.status },
-          { label: "Contract status", value: org.contractStatus },
-          { label: "Negotiated rates", value: org.rateStatus },
-          { label: "Credit account", value: org.creditStatus }
-        ].map((item) => (
-          <Card key={item.label} className="space-y-1 p-4">
-            <p className="text-[11px] font-semibold uppercase text-slate-500">{item.label}</p>
-            <p className="font-semibold text-brand-navy">{item.value}</p>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Company profile</h2>
-          <p>Registration country: {org.country}</p>
-          <p>Members (demo count): {org.members}</p>
-          <p>Outstanding: <span className="text-amber-900">{org.outstandingLabel}</span></p>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="space-y-1 p-4">
+          <p className="text-[11px] font-semibold uppercase text-slate-500">Account type</p>
+          <p className="font-semibold text-brand-navy">{org.accountType}</p>
         </Card>
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Departments (demo)</h2>
-          <ul className="list-disc space-y-1 pl-5 text-slate-600">
-            <li>Logistics operations</li>
-            <li>Finance / billing</li>
-            <li>Procurement</li>
-          </ul>
-          <p className="text-xs text-slate-500">
-            Staff directory remains separate from organization membership privileges. Sample staff labels:
-            {demoAdminStaff.slice(0, 2).map((s) => ` ${s.name}`).join(",")}…
+        <Card className="space-y-1 p-4">
+          <p className="text-[11px] font-semibold uppercase text-slate-500">Billing email</p>
+          <p className="font-semibold text-brand-navy">{org.billingEmail || "—"}</p>
+        </Card>
+        <Card className="space-y-1 p-4">
+          <p className="text-[11px] font-semibold uppercase text-slate-500">Credit limit</p>
+          <p className="font-semibold text-brand-navy">
+            {org.creditLimitCents != null ? `$${Math.round(org.creditLimitCents / 100).toLocaleString()}` : "Not set"}
           </p>
+        </Card>
+        <Card className="space-y-1 p-4">
+          <p className="text-[11px] font-semibold uppercase text-slate-500">Members</p>
+          <p className="font-semibold text-brand-navy">{org.members.length}</p>
         </Card>
       </div>
 
       <Card className="space-y-3">
-        <h2 className="font-semibold text-brand-navy">Members (demo count preview)</h2>
-        <p className="text-sm text-slate-600">
-          {org.members} organization members represented for UI review. Member lists are not shared across tenants.
-        </p>
+        <h2 className="font-semibold text-brand-navy">Organization members</h2>
+        {org.members.length === 0 ? (
+          <p className="text-sm text-slate-500">No members attached to this organization.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-sm">
+            {org.members.map((m) => (
+              <li key={m.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span>
+                  <strong className="text-brand-navy">{m.user.name || m.user.email}</strong> ({m.user.email})
+                </span>
+                <Badge tone="info">{m.role}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <Card className="overflow-x-auto p-0">
         <div className="border-b border-slate-200 px-4 py-3 font-semibold text-brand-navy">Shipments</div>
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-2">Tracking</th>
-              <th className="px-4 py-2">Lane</th>
-              <th className="px-4 py-2">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shipments.length === 0 ? (
+        {org.shipments.length === 0 ? (
+          <p className="p-4 text-sm text-slate-500">No shipments recorded for this organization.</p>
+        ) : (
+          <table className="min-w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <td colSpan={3} className="px-4 py-6 text-slate-500">
-                  No demonstration shipments for this organization.
-                </td>
+                <th className="px-4 py-2">Tracking</th>
+                <th className="px-4 py-2">Lane</th>
+                <th className="px-4 py-2">Service</th>
+                <th className="px-4 py-2">Status</th>
               </tr>
-            ) : (
-              shipments.map((s) => (
-                <tr key={s.id} className="border-t border-slate-100">
-                  <td className="px-4 py-2 font-mono text-brand-navy">{s.trackingNumber}</td>
-                  <td className="px-4 py-2">
-                    {s.origin} → {s.destination}
+            </thead>
+            <tbody>
+              {org.shipments.map((s) => (
+                <tr key={s.trackingNumber} className="border-t border-slate-100">
+                  <td className="px-4 py-2 font-mono text-xs font-semibold text-brand-navy">
+                    <Link href={`/admin/shipments/${s.trackingNumber}` as never} className="hover:underline">
+                      {s.trackingNumber}
+                    </Link>
                   </td>
                   <td className="px-4 py-2">
-                    <Badge>{s.status}</Badge>
+                    {s.origin || "—"} → {s.destination || "—"}
+                  </td>
+                  <td className="px-4 py-2">{s.serviceType}</td>
+                  <td className="px-4 py-2">
+                    <Badge tone={s.status === "DELIVERED" ? "success" : "info"}>{s.status}</Badge>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Contracts</h2>
-          {contracts.map((c) => (
-            <div key={c.id} className="rounded-md border border-slate-100 p-3">
-              <p className="font-mono font-semibold text-brand-navy">{c.reference}</p>
-              <p>
-                {c.status} · {c.agreementType}
-              </p>
-              <Link href={`/admin/contracts/${c.id}` as never} className="text-brand-navy hover:underline">
-                Open contract
-              </Link>
-            </div>
-          ))}
-          {contracts.length === 0 ? <p className="text-slate-500">No demonstration contracts.</p> : null}
-        </Card>
-        <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Invoices</h2>
-          {invoices.map((i) => (
-            <div key={i.id} className="rounded-md border border-slate-100 p-3">
-              <p className="font-mono font-semibold text-brand-navy">{i.reference}</p>
-              <p>
-                {i.status} · {i.totalLabel} · outstanding {i.outstandingLabel}
-              </p>
-            </div>
-          ))}
-          {invoices.length === 0 ? <p className="text-slate-500">No demonstration invoices.</p> : null}
-        </Card>
-      </div>
     </section>
   );
 }

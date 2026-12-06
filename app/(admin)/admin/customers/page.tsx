@@ -1,29 +1,57 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge, Button, Card, Input } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminNonOperationalNote } from "@/components/admin/admin-ui-note";
-import { demoAdminCustomers } from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
 
-const PAGE_SIZE = 8;
+type CustomerRow = {
+  id: string;
+  name: string;
+  type: "Individual" | "Business" | "Enterprise";
+  country: string;
+  joinDate: string;
+  status: "Active" | "Suspended";
+  totalShipments: number;
+  totalRevenueUsd: number;
+  creditLimitUsd?: number;
+  email?: string;
+};
+
+const PAGE_SIZE = 10;
 
 export default function AdminCustomersPage() {
+  const [rowsData, setRowsData] = useState<CustomerRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<"All" | "Active" | "Suspended" | "Under review">("All");
-  const [verification, setVerification] = useState<"All" | "Verified" | "Pending" | "Unverified">("All");
+  const [typeFilter, setTypeFilter] = useState<"All" | "Individual" | "Business" | "Enterprise">("All");
+  const [status, setStatus] = useState<"All" | "Active" | "Suspended">("All");
   const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<CustomerRow[]>("/api/admin/customers").then((res) => {
+      if (!active) return;
+      if (res.ok) setRowsData(res.data);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return demoAdminCustomers.filter((c) => {
+    return rowsData.filter((c) => {
       if (status !== "All" && c.status !== status) return false;
-      if (verification !== "All" && c.verification !== verification) return false;
+      if (typeFilter !== "All" && c.type !== typeFilter) return false;
       if (!query) return true;
-      return [c.reference, c.name, c.email, c.phone, c.category].some((v) => v.toLowerCase().includes(query));
+      return [c.id, c.name, c.email ?? "", c.country, c.type].some((v) =>
+        v.toLowerCase().includes(query)
+      );
     });
-  }, [q, status, verification]);
+  }, [rowsData, q, status, typeFilter]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
@@ -31,10 +59,9 @@ export default function AdminCustomersPage() {
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <DashboardPageHeader
-        title="Individual customer management"
-        description="Central directory of demonstration customer accounts. Search, filter and review without modifying live records."
+        title="Customer directory"
+        description="Registered customer accounts stored in the database."
       />
-      <AdminNonOperationalNote action="Verification, suspension and reactivation" />
 
       <Card className="grid gap-3 md:grid-cols-4">
         <div className="md:col-span-2">
@@ -48,8 +75,27 @@ export default function AdminCustomersPage() {
               setQ(e.target.value);
               setPage(0);
             }}
-            placeholder="Reference, name, email…"
+            placeholder="Name, email, country…"
           />
+        </div>
+        <div>
+          <label className="text-xs font-semibold uppercase text-slate-500" htmlFor="cust-type">
+            Account type
+          </label>
+          <select
+            id="cust-type"
+            className="mt-1 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value as typeof typeFilter);
+              setPage(0);
+            }}
+          >
+            <option>All</option>
+            <option>Individual</option>
+            <option>Business</option>
+            <option>Enterprise</option>
+          </select>
         </div>
         <div>
           <label className="text-xs font-semibold uppercase text-slate-500" htmlFor="cust-status">
@@ -67,26 +113,6 @@ export default function AdminCustomersPage() {
             <option>All</option>
             <option>Active</option>
             <option>Suspended</option>
-            <option>Under review</option>
-          </select>
-        </div>
-        <div>
-          <label className="text-xs font-semibold uppercase text-slate-500" htmlFor="cust-ver">
-            Verification
-          </label>
-          <select
-            id="cust-ver"
-            className="mt-1 h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
-            value={verification}
-            onChange={(e) => {
-              setVerification(e.target.value as typeof verification);
-              setPage(0);
-            }}
-          >
-            <option>All</option>
-            <option>Verified</option>
-            <option>Pending</option>
-            <option>Unverified</option>
           </select>
         </div>
       </Card>
@@ -95,45 +121,44 @@ export default function AdminCustomersPage() {
         <table className="min-w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th className="px-4 py-3">Reference</th>
               <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Registered</th>
-              <th className="px-4 py-3">Verification</th>
+              <th className="px-4 py-3">Type</th>
+              <th className="px-4 py-3">Country</th>
+              <th className="px-4 py-3">Joined</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Shipments</th>
-              <th className="px-4 py-3">Category</th>
+              <th className="px-4 py-3">Revenue</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {loading ? (
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
-                  No demonstration customers match these filters.
+                  Loading customers…
+                </td>
+              </tr>
+            ) : rows.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                  No customers found.
                 </td>
               </tr>
             ) : (
               rows.map((c) => (
                 <tr key={c.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold text-brand-navy">{c.reference}</td>
                   <td className="px-4 py-3">
                     <p className="font-semibold text-brand-navy">{c.name}</p>
-                    <p className="text-xs text-slate-500">{c.email}</p>
-                    <p className="text-xs text-slate-500">{c.phone}</p>
+                    <p className="text-xs text-slate-500">{c.email ?? c.id}</p>
                   </td>
-                  <td className="px-4 py-3 whitespace-nowrap">{c.registeredAt}</td>
+                  <td className="px-4 py-3">{c.type}</td>
+                  <td className="px-4 py-3">{c.country}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{c.joinDate}</td>
                   <td className="px-4 py-3">
-                    <Badge tone={c.verification === "Verified" ? "success" : "warning"}>{c.verification}</Badge>
+                    <Badge tone={c.status === "Active" ? "success" : "danger"}>{c.status}</Badge>
                   </td>
-                  <td className="px-4 py-3">
-                    <Badge
-                      tone={c.status === "Active" ? "success" : c.status === "Suspended" ? "danger" : "warning"}
-                    >
-                      {c.status}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3">{c.shipments}</td>
-                  <td className="px-4 py-3">{c.category}</td>
+                  <td className="px-4 py-3">{c.totalShipments}</td>
+                  <td className="px-4 py-3">${c.totalRevenueUsd.toLocaleString()}</td>
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/customers/${c.id}` as never}

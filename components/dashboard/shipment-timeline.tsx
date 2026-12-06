@@ -16,7 +16,7 @@ export function ShipmentTimeline({ events }: { events: DemoTimelineEvent[] }) {
           tone: status.tone
         };
       })}
-      empty="No timeline events are available for this demonstration shipment."
+      empty="No timeline events are available for this shipment."
     />
   );
 }

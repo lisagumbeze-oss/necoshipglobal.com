@@ -1,55 +1,61 @@
 import { jsonOk, requirePermission } from "@/lib/api";
-import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
 import { memoryStore } from "@/lib/repository/memory-store";
 
 export async function GET() {
   const { error } = await requirePermission("audit.view");
   if (error) return error;
-  ensureGlobalDemoData();
 
-  const store = memoryStore as {
-    apiLogs?: Array<Record<string, unknown>>;
-    webhookLogs?: Array<Record<string, unknown>>;
-  };
+  if (isDatabaseConfigured()) {
+    try {
+      const [dbAudit, dbSystem, dbWebhooks] = await Promise.all([
+        prisma.auditLog.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          include: { user: { select: { name: true, email: true } } }
+        }),
+        prisma.systemLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+        prisma.webhookDelivery.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          include: { endpoint: { select: { url: true } } }
+        })
+      ]);
 
-  const apiLogs = (store.apiLogs ?? []).map((l) => ({
-    id: String(l.id),
-    direction: "Inbound" as const,
-    path: String(l.path ?? ""),
-    status: Number(l.status ?? 0),
-    latencyMs: Number(l.latencyMs ?? 0),
-    createdAt: String(l.at ?? l.createdAt ?? ""),
-    payloadPreview: `${l.method ?? "GET"} ${l.path ?? ""}`
-  }));
+      return jsonOk({
+        auditLogs: dbAudit.map((a) => ({
+          id: a.id,
+          action: a.action,
+          entityType: a.entityType ?? "System",
+          entityId: a.entityId ?? "—",
+          actor: a.user?.name || a.user?.email || "System",
+          createdAt: a.createdAt.toISOString()
+        })),
+        apiLogs: [],
+        webhookLogs: dbWebhooks.map((w) => ({
+          id: w.id,
+          endpoint: w.endpoint.url,
+          event: w.event,
+          status: w.success ? "Delivered" : w.attempts > 1 ? "Retrying" : "Failed",
+          attempts: w.attempts,
+          createdAt: w.createdAt.toISOString()
+        })),
+        systemEvents: dbSystem.map((e) => ({
+          id: e.id,
+          kind: e.source,
+          message: e.message,
+          createdAt: e.createdAt.toISOString()
+        }))
+      });
+    } catch {
+      /* fallback below */
+    }
+  }
 
-  const webhookLogs = (store.webhookLogs ?? []).map((l) => ({
-    id: String(l.id),
-    endpoint: String(l.target ?? ""),
-    event: String(l.event ?? ""),
-    status: (l.success ? "Delivered" : Number(l.attempts ?? 0) > 1 ? "Retrying" : "Failed") as
-      | "Delivered"
-      | "Retrying"
-      | "Failed",
-    attempts: Number(l.attempts ?? 1),
-    createdAt: String(l.at ?? ""),
-    lastError: l.success ? undefined : "Delivery failed"
-  }));
-
-  const systemEvents = memoryStore.systemLogs.map((e) => {
-    const source = String(e.source ?? "");
-    return {
-      id: String(e.id),
-      kind: (source === "auth"
-        ? "Auth"
-        : source === "billing"
-          ? "Billing"
-          : source === "carriers"
-            ? "Integration"
-            : "Admin") as "Auth" | "Admin" | "Shipment" | "Billing" | "Integration",
-      message: String(e.message ?? ""),
-      createdAt: String(e.createdAt ?? "")
-    };
+  return jsonOk({
+    auditLogs: memoryStore.auditLogs,
+    apiLogs: [],
+    webhookLogs: [],
+    systemEvents: memoryStore.systemLogs
   });
-
-  return jsonOk({ apiLogs, webhookLogs, systemEvents });
 }

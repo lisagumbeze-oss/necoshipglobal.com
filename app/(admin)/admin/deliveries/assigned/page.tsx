@@ -5,7 +5,7 @@ export default function DeliveriesAssignedPage() {
     <DeliveryList
       statuses={["ASSIGNED"]}
       title="Assigned deliveries"
-      description="Demonstration deliveries with driver/vehicle allocation."
+      description="Shipments assigned to pickup and linehaul transit."
     />
   );
 }

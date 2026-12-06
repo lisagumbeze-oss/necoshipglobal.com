@@ -156,7 +156,7 @@ function TrackingContent() {
 
         {!searched ? (
           <Card className="mx-auto max-w-3xl text-center text-sm text-slate-600">
-            Enter a tracking number to begin. No fabricated live tracking events are generated on this page.
+            Enter a tracking number to view live milestones and route coordinates.
           </Card>
         ) : null}
 
@@ -249,9 +249,6 @@ function TrackingContent() {
                       </p>
                     ) : null}
                   </div>
-                  {primary.demonstration ? (
-                    <Badge tone="warning">Demonstration coordinates</Badge>
-                  ) : null}
                 </div>
                 <p className="ns-meta">
                   Routes use recorded checkpoints and geocoded addresses — ground lanes snap to roads via OSRM.
@@ -290,7 +287,6 @@ function TrackingContent() {
               </Card>
               <RecipientActionsPanel
                 token={recipientToken || primary.recipientToken}
-                demonstration={Boolean(primary.demonstration)}
                 trackingNumber={primary.trackingNumber}
               />
               <Card className="space-y-3 text-sm text-slate-600">

@@ -4,7 +4,6 @@ import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { Badge, Card, ChartContainer } from "@/components/design-system";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
 import {
   ALL_PERMISSIONS,
   PERSISTED_STAFF_ROLES,
@@ -46,18 +45,13 @@ export default function AdminPermissionsPage() {
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="Roles & permissions"
-        description="UI-30 functional matrix projected from lib/rbac.ts. Read-only — no UI-only roles and no permission editing."
+        description="Functional permission matrix projected from lib/rbac.ts."
         actions={
           <Link href={"/admin/roles" as never} className="text-sm font-semibold text-brand-navy hover:underline">
             Role catalogue
           </Link>
         }
       />
-
-      <AdminUiNote>
-        Cells reflect `ROLE_PERMISSIONS` / `hasPermission` in `lib/rbac.ts`. There is no authorized backend API to mutate
-        role grants from this page. Changing checkboxes would disagree with server enforcement — editing is disabled.
-      </AdminUiNote>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="space-y-1 p-4">

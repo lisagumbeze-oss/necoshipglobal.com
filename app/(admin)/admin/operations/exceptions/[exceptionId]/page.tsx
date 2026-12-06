@@ -1,16 +1,55 @@
-import Link from "next/link";
-import { Button, Card } from "@/components/design-system/ui";
-import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { getException } from "@/lib/demo/operations-fixtures";
-import { EXCEPTION_STATUS_CONFIG } from "@/lib/demo/operations-status";
+"use client";
 
-export default function ExceptionDetailPage({ params }: { params: { exceptionId: string } }) {
-  const ex = getException(params.exceptionId);
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Badge, Button, Card } from "@/components/design-system/ui";
+import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { apiFetch } from "@/lib/client-api";
+
+type ExceptionRow = {
+  id: string;
+  trackingNumber: string;
+  type: string;
+  priority: string;
+  region: string;
+  assignee: string;
+  raisedAt: string;
+  slaMinutes: number;
+  note: string;
+};
+
+export default function ExceptionDetailPage() {
+  const params = useParams<{ exceptionId: string }>();
+  const [items, setItems] = useState<ExceptionRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<ExceptionRow[]>("/api/admin/exceptions").then((res) => {
+      if (!active) return;
+      if (res.ok) setItems(res.data ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (loading) {
+    return (
+      <section className="mx-auto max-w-ns-xl space-y-4">
+        <DashboardPageHeader title="Exception detail" description="Loading…" />
+      </section>
+    );
+  }
+
+  const ex = items.find((e) => e.id === params.exceptionId || e.trackingNumber === params.exceptionId);
+
   if (!ex) {
     return (
       <section className="mx-auto max-w-ns-xl space-y-4">
-        <DashboardPageHeader title="Exception not found" description="No demonstration exception matches." />
+        <DashboardPageHeader title="Exception not found" description="No database exception matches this identifier." />
         <Link href={"/admin/operations/exceptions" as never}>
           <Button variant="secondary">Back</Button>
         </Link>
@@ -21,8 +60,8 @@ export default function ExceptionDetailPage({ params }: { params: { exceptionId:
   return (
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
-        title={ex.reference}
-        description="Demonstration exception detail — not a live operational incident."
+        title={ex.trackingNumber}
+        description="Operational exception record"
         actions={
           <Link href={"/admin/operations/exceptions" as never}>
             <Button variant="secondary">All exceptions</Button>
@@ -30,22 +69,22 @@ export default function ExceptionDetailPage({ params }: { params: { exceptionId:
         }
       />
       <Card className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">{ex.category.replaceAll("_", " ")}</p>
-        <OpsStatusBadge label={EXCEPTION_STATUS_CONFIG[ex.status].label} tone={EXCEPTION_STATUS_CONFIG[ex.status].tone} />
+        <p className="text-sm text-slate-600">{ex.type}</p>
+        <Badge tone={ex.priority === "Critical" || ex.priority === "High" ? "danger" : "warning"}>
+          {ex.priority}
+        </Badge>
       </Card>
       <Card className="grid gap-3 text-sm sm:grid-cols-2">
         <Field label="Shipment" value={ex.trackingNumber} />
-        <Field label="Package" value={ex.packageId ?? "—"} />
+        <Field label="Region" value={ex.region} />
         <Field label="Priority" value={ex.priority} />
-        <Field label="Reported" value={new Date(ex.reportedAt).toLocaleString()} />
-        <Field label="Department" value={ex.department} />
-        <Field label="Assigned staff" value={ex.assignedStaff} />
+        <Field label="Raised" value={new Date(ex.raisedAt).toLocaleString()} />
+        <Field label="Assignee" value={ex.assignee} />
+        <Field label="SLA remaining (min)" value={String(ex.slaMinutes)} />
       </Card>
       <Card className="space-y-2 text-sm">
-        <h2 className="font-semibold text-brand-navy">Summary</h2>
-        <p className="text-slate-600">{ex.summary}</p>
-        <h2 className="pt-2 font-semibold text-brand-navy">Resolution</h2>
-        <p className="text-slate-600">{ex.resolution ?? "No resolution recorded in this demonstration case."}</p>
+        <h2 className="font-semibold text-brand-navy">Notes</h2>
+        <p className="text-slate-600">{ex.note || "No additional notes recorded."}</p>
       </Card>
     </section>
   );

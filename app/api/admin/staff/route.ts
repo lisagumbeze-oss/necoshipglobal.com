@@ -1,44 +1,83 @@
 import { jsonOk, requirePermission } from "@/lib/api";
-import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
+import { ALL_PERMISSIONS, STAFF_ROLE_LABELS } from "@/lib/rbac-matrix";
+import { permissionsForRole, type StaffRole } from "@/lib/rbac";
 import { memoryStore } from "@/lib/repository/memory-store";
+
+const STAFF_ROLES: StaffRole[] = [
+  "ADMIN",
+  "OPS_MANAGER",
+  "FINANCE",
+  "SUPPORT_AGENT",
+  "CUSTOMS_OFFICER"
+];
 
 export async function GET() {
   const { error } = await requirePermission("staff.view");
   if (error) return error;
-  ensureGlobalDemoData();
 
-  const store = memoryStore as {
-    staff?: Array<Record<string, unknown>>;
-    staffRoles?: Array<Record<string, unknown>>;
-    staffActivity?: Array<Record<string, unknown>>;
-  };
-
-  const roles = (store.staffRoles ?? []).map((r) => {
-    const perms = Array.isArray(r.permissions)
-      ? Object.fromEntries((r.permissions as string[]).map((p) => [p, true]))
-      : ((r.permissions as Record<string, boolean>) ?? {});
-    return { id: String(r.id), name: String(r.name), permissions: perms };
-  });
-
-  const staff = (store.staff ?? []).map((s) => {
-    const roleName = String(s.role ?? "");
-    const role = roles.find((r) => r.name === roleName);
+  const roles = STAFF_ROLES.map((roleId) => {
+    const granted = new Set(permissionsForRole(roleId));
     return {
-      id: String(s.id),
-      name: String(s.name),
-      email: String(s.email),
-      roleId: role?.id ?? roleName,
-      lastLogin: String(s.lastLogin ?? "—"),
-      status: (String(s.status ?? "Active") as "Active" | "Suspended")
+      id: roleId,
+      name: STAFF_ROLE_LABELS[roleId],
+      permissions: Object.fromEntries(ALL_PERMISSIONS.map((p) => [p, granted.has(p)]))
     };
   });
 
-  const activity = (store.staffActivity ?? []).map((a) => ({
-    id: String(a.id),
-    staffName: String(a.staffName),
-    action: String(a.action),
-    createdAt: String(a.createdAt)
-  }));
+  if (isDatabaseConfigured()) {
+    try {
+      const [users, logs] = await Promise.all([
+        prisma.user.findMany({
+          where: { role: { in: STAFF_ROLES as never } },
+          orderBy: { createdAt: "desc" },
+          include: { staffProfile: true }
+        }),
+        prisma.auditLog.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 20,
+          include: { user: { select: { name: true, email: true } } }
+        })
+      ]);
 
-  return jsonOk({ staff, roles, activity });
+      const staff = users.map((u) => ({
+        id: u.id,
+        name: u.name || u.email,
+        email: u.email,
+        phone: u.phone || "—",
+        department: u.staffProfile?.department || "Operations",
+        roleId: u.role,
+        roleLabel: STAFF_ROLE_LABELS[u.role as StaffRole] ?? u.role,
+        lastLogin: u.updatedAt.toISOString(),
+        status: "Active" as const
+      }));
+
+      const activity = logs.map((l) => ({
+        id: l.id,
+        staffName: l.user?.name || l.user?.email || "System",
+        action: l.action,
+        createdAt: l.createdAt.toISOString()
+      }));
+
+      return jsonOk({ staff, roles, activity });
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  const staff = memoryStore.users
+    .filter((u) => STAFF_ROLES.includes(u.role as StaffRole))
+    .map((u) => ({
+      id: u.id,
+      name: u.name || u.email,
+      email: u.email,
+      phone: u.phone || "—",
+      department: "Operations",
+      roleId: u.role,
+      roleLabel: STAFF_ROLE_LABELS[u.role as StaffRole] ?? u.role,
+      lastLogin: u.updatedAt,
+      status: "Active" as const
+    }));
+
+  return jsonOk({ staff, roles, activity: [] });
 }

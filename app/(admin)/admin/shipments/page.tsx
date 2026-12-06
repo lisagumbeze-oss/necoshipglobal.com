@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, MapPin, Pencil, PlusCircle, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Input } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { demoAdminShipments } from "@/lib/demo/admin-fixtures";
 import { apiFetch } from "@/lib/client-api";
 import { useToast } from "@/components/feedback/toast-provider";
 import {
@@ -16,17 +15,16 @@ import { ShipmentEditModal } from "@/components/admin/shipment-edit-modal";
 
 type AdminShipmentRow = EditableAdminShipment & {
   id: string;
-  reference?: string;
   customer: string;
   service: string;
   status: string;
   updatedAt: string;
-  live?: boolean;
 };
 
 export default function AdminShipmentsPage() {
   const { pushToast } = useToast();
-  const [liveRows, setLiveRows] = useState<AdminShipmentRow[]>([]);
+  const [rows, setRows] = useState<AdminShipmentRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("All");
   const [method, setMethod] = useState("All");
@@ -35,9 +33,11 @@ export default function AdminShipmentsPage() {
   const [updating, setUpdating] = useState<EditableAdminShipment | null>(null);
 
   const loadLive = useCallback(async () => {
+    setLoading(true);
     const res = await apiFetch<Array<Record<string, unknown>>>("/api/admin/shipments");
+    setLoading(false);
     if (res.ok && Array.isArray(res.data)) {
-      setLiveRows(
+      setRows(
         res.data.map((r) => ({
           id: String(r.trackingNumber ?? r.id ?? ""),
           trackingNumber: String(r.trackingNumber ?? r.id ?? ""),
@@ -69,8 +69,7 @@ export default function AdminShipmentsPage() {
           currency: String(r.currency ?? "USD"),
           itemName: String(r.itemName ?? ""),
           commodity: String(r.commodity ?? ""),
-          updatedAt: String(r.updatedAt ?? ""),
-          live: true
+          updatedAt: String(r.updatedAt ?? "")
         }))
       );
     }
@@ -80,37 +79,20 @@ export default function AdminShipmentsPage() {
     void loadLive();
   }, [loadLive]);
 
-  const combinedRows = useMemo<AdminShipmentRow[]>(() => {
-    const demoMapped: AdminShipmentRow[] = demoAdminShipments.map((s) => ({
-      id: s.id,
-      reference: s.reference,
-      trackingNumber: s.trackingNumber,
-      customer: s.customer,
-      origin: s.origin,
-      destination: s.destination,
-      service: s.method,
-      status: s.status,
-      updatedAt: s.bookedAt,
-      live: false
-    }));
-    const liveIds = new Set(liveRows.map((r) => r.trackingNumber));
-    return [...liveRows, ...demoMapped.filter((d) => !liveIds.has(d.trackingNumber))];
-  }, [liveRows]);
-
   const filtered = useMemo(() => {
-    return combinedRows.filter((s) => {
+    return rows.filter((s) => {
       if (status !== "All" && s.status !== status) return false;
       if (method !== "All" && s.service !== method) return false;
       const query = q.trim().toLowerCase();
       if (!query) return true;
-      return [s.trackingNumber, s.reference ?? "", s.customer, s.origin, s.destination].some((v) =>
+      return [s.trackingNumber, s.customer, s.senderName ?? "", s.origin, s.destination].some((v) =>
         v.toLowerCase().includes(query)
       );
     });
-  }, [combinedRows, q, status, method]);
+  }, [rows, q, status, method]);
 
-  const methods = Array.from(new Set(combinedRows.map((s) => s.service)));
-  const statuses = Array.from(new Set(combinedRows.map((s) => s.status)));
+  const methods = Array.from(new Set(rows.map((s) => s.service)));
+  const statuses = Array.from(new Set(rows.map((s) => s.status)));
 
   const toggleSelect = (trackingNumber: string) => {
     setSelected((prev) =>
@@ -121,19 +103,11 @@ export default function AdminShipmentsPage() {
   };
 
   const bulkDelete = async () => {
-    const liveSelected = selected.filter((tn) =>
-      liveRows.some((r) => r.trackingNumber === tn)
-    );
-    if (liveSelected.length === 0) {
-      pushToast({
-        title: "No live shipments selected",
-        message: "Only live shipments can be deleted; demo fixtures are read-only.",
-        tone: "warning"
-      });
+    if (selected.length === 0) return;
+    if (!window.confirm(`Delete ${selected.length} selected shipment(s)? This cannot be undone.`)) {
       return;
     }
-    if (!window.confirm(`Delete ${liveSelected.length} selected live shipment(s)?`)) return;
-    for (const tn of liveSelected) {
+    for (const tn of selected) {
       await apiFetch(`/api/admin/shipments/${encodeURIComponent(tn)}`, { method: "DELETE" });
     }
     setSelected([]);
@@ -142,9 +116,10 @@ export default function AdminShipmentsPage() {
   };
 
   const exportCsv = () => {
-    const headers = ["Tracking", "Customer", "Origin", "Destination", "Service", "Status", "Updated"];
-    const rows = filtered.map((s) => [
+    const headers = ["Tracking", "Sender", "Recipient", "Origin", "Destination", "Service", "Status", "Updated"];
+    const csvRows = filtered.map((s) => [
       s.trackingNumber,
+      s.senderName ?? "",
       s.customer,
       s.origin,
       s.destination,
@@ -152,7 +127,7 @@ export default function AdminShipmentsPage() {
       s.status,
       s.updatedAt
     ]);
-    const csv = [headers, ...rows]
+    const csv = [headers, ...csvRows]
       .map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(","))
       .join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
@@ -168,7 +143,7 @@ export default function AdminShipmentsPage() {
     <section className="mx-auto max-w-7xl space-y-5">
       <DashboardPageHeader
         title="Global shipment register"
-        description="Manage live shipments, update transit milestones and locations, or inspect demonstration records."
+        description="Manage shipments stored in your database, update transit milestones and locations, or export records."
         actions={
           <div className="flex flex-wrap gap-2">
             {selected.length > 0 ? (
@@ -198,7 +173,7 @@ export default function AdminShipmentsPage() {
             id="ship-q"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tracking, customer, origin, destination…"
+            placeholder="Tracking, sender, recipient, origin, destination…"
           />
         </div>
         <div>
@@ -236,107 +211,106 @@ export default function AdminShipmentsPage() {
       </Card>
 
       <Card className="overflow-x-auto p-0">
-        <table className="min-w-full text-left text-sm">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-3 py-3">
-                <input
-                  type="checkbox"
-                  aria-label="Select all visible shipments"
-                  checked={filtered.length > 0 && selected.length === filtered.length}
-                  onChange={() =>
-                    setSelected(
-                      selected.length === filtered.length
-                        ? []
-                        : filtered.map((r) => r.trackingNumber)
-                    )
-                  }
-                />
-              </th>
-              <th className="px-4 py-3">Tracking</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Lane</th>
-              <th className="px-4 py-3">Service</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((s) => (
-              <tr key={s.trackingNumber} className="border-b border-slate-100 last:border-0">
-                <td className="px-3 py-3">
+        {loading ? (
+          <p className="p-6 text-sm text-slate-500">Loading shipments…</p>
+        ) : filtered.length === 0 ? (
+          <div className="p-8 text-center text-sm text-slate-500">
+            No shipments found in the database yet. Use <span className="font-semibold">New shipment</span> to create one.
+          </div>
+        ) : (
+          <table className="min-w-full text-left text-sm">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-3 py-3">
                   <input
                     type="checkbox"
-                    aria-label={`Select ${s.trackingNumber}`}
-                    checked={selected.includes(s.trackingNumber)}
-                    onChange={() => toggleSelect(s.trackingNumber)}
-                  />
-                </td>
-                <td className="px-4 py-3">
-                  <Link
-                    href={`/admin/shipments/${s.trackingNumber}` as never}
-                    className="font-mono font-semibold text-brand-navy hover:underline"
-                  >
-                    {s.trackingNumber}
-                  </Link>
-                  {s.live ? (
-                    <span className="ml-2 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
-                      Live
-                    </span>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3">{s.customer}</td>
-                <td className="px-4 py-3">
-                  {s.origin} → {s.destination}
-                </td>
-                <td className="px-4 py-3">{s.service}</td>
-                <td className="px-4 py-3">
-                  <Badge
-                    tone={
-                      /EXCEPTION|HOLD/i.test(s.status)
-                        ? "danger"
-                        : /DELIVERED/i.test(s.status)
-                          ? "success"
-                          : "default"
+                    aria-label="Select all visible shipments"
+                    checked={filtered.length > 0 && selected.length === filtered.length}
+                    onChange={() =>
+                      setSelected(
+                        selected.length === filtered.length
+                          ? []
+                          : filtered.map((r) => r.trackingNumber)
+                      )
                     }
-                  >
-                    {s.status}
-                  </Badge>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    {s.live ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setUpdating(s)}
-                          title="Update status & location"
-                          className="focus-ring rounded-input border border-ns-border p-1.5 text-brand-navy hover:bg-slate-100"
-                        >
-                          <MapPin size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(s)}
-                          title="Edit shipment details"
-                          className="focus-ring rounded-input border border-ns-border p-1.5 text-brand-navy hover:bg-slate-100"
-                        >
-                          <Pencil size={14} />
-                        </button>
-                      </>
-                    ) : null}
+                  />
+                </th>
+                <th className="px-4 py-3">Tracking</th>
+                <th className="px-4 py-3">Recipient</th>
+                <th className="px-4 py-3">Lane</th>
+                <th className="px-4 py-3">Service</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((s) => (
+                <tr key={s.trackingNumber} className="border-b border-slate-100 last:border-0">
+                  <td className="px-3 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${s.trackingNumber}`}
+                      checked={selected.includes(s.trackingNumber)}
+                      onChange={() => toggleSelect(s.trackingNumber)}
+                    />
+                  </td>
+                  <td className="px-4 py-3">
                     <Link
                       href={`/admin/shipments/${s.trackingNumber}` as never}
-                      className="text-xs font-semibold text-brand-navy hover:underline"
+                      className="font-mono font-semibold text-brand-navy hover:underline"
                     >
-                      Details
+                      {s.trackingNumber}
                     </Link>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </td>
+                  <td className="px-4 py-3">{s.customer}</td>
+                  <td className="px-4 py-3">
+                    {s.origin} → {s.destination}
+                  </td>
+                  <td className="px-4 py-3">{s.service}</td>
+                  <td className="px-4 py-3">
+                    <Badge
+                      tone={
+                        /EXCEPTION|HOLD/i.test(s.status)
+                          ? "danger"
+                          : /DELIVERED/i.test(s.status)
+                            ? "success"
+                            : "default"
+                      }
+                    >
+                      {s.status}
+                    </Badge>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setUpdating(s)}
+                        title="Update status & location"
+                        className="focus-ring rounded-input border border-ns-border p-1.5 text-brand-navy hover:bg-slate-100"
+                      >
+                        <MapPin size={14} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditing(s)}
+                        title="Edit shipment details"
+                        className="focus-ring rounded-input border border-ns-border p-1.5 text-brand-navy hover:bg-slate-100"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <Link
+                        href={`/admin/shipments/${s.trackingNumber}` as never}
+                        className="text-xs font-semibold text-brand-navy hover:underline"
+                      >
+                        Details
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Card>
 
       <ShipmentStatusModal

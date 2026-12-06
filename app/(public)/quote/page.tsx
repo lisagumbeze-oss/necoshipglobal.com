@@ -98,11 +98,10 @@ export default function QuotePage() {
       <main className="bg-brand-surface">
         <section className="ns-container max-w-ns-md py-10 md:py-14">
           <Card className="space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-yellow">Demonstration request</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-navy">Quote request</p>
             <h1 className="font-display text-3xl font-bold text-brand-navy">Quotation request received</h1>
             <p className="text-sm text-slate-600">
-              Thank you. {BRAND.name} will review your details and provide a <strong>confirmed quotation</strong>. This
-              website does not display fabricated final shipping charges when live negotiated rates are unavailable.
+              Thank you. {BRAND.name} will review your lane details and follow up with a confirmed quotation.
             </p>
             <div className="rounded-input border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
               <p>
@@ -142,8 +141,7 @@ export default function QuotePage() {
           <p className="ns-meta font-semibold uppercase tracking-[0.16em] text-brand-navy">Quotations</p>
           <h1 className="ns-page-title mt-2">Get a Quote</h1>
           <p className="ns-body mt-2">
-            Progressive quotation request for {BRAND.name}. Final charges are confirmed by our team — not invented on
-            this page.
+            Progressive quotation request for {BRAND.name}. Submit your cargo profile to receive confirmed lane rates.
           </p>
         </header>
 

@@ -1,35 +1,69 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Card, Input } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { EmptyState } from "@/components/dashboard/empty-state";
 import { OpsStatusBadge } from "@/components/operations/ops-status-badge";
-import { demoOpsShipments } from "@/lib/demo/operations-fixtures";
-import { OPS_SHIPMENT_PHASE_CONFIG, type OpsShipmentPhase } from "@/lib/demo/operations-status";
+import { apiFetch } from "@/lib/client-api";
 
-const PAGE_SIZE = 6;
+type ApiShipment = {
+  id: string;
+  trackingNumber: string;
+  origin: string;
+  destination: string;
+  service: string;
+  status: string;
+  statusCode: string;
+  carrier: string;
+  weightKg: number;
+  recipient: string;
+};
+
+const PAGE_SIZE = 10;
+
+function statusTone(statusCode: string): "info" | "success" | "warning" | "danger" {
+  if (statusCode === "DELIVERED") return "success";
+  if (statusCode === "EXCEPTION" || statusCode === "ON_HOLD" || statusCode === "CUSTOMS_HOLD") return "danger";
+  if (statusCode === "CANCELLED" || statusCode === "RETURNED") return "warning";
+  return "info";
+}
 
 export default function OperationsShipmentsPage() {
+  const [rowsData, setRowsData] = useState<ApiShipment[]>([]);
+  const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
-  const [phase, setPhase] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [page, setPage] = useState(0);
 
+  useEffect(() => {
+    let active = true;
+    apiFetch<ApiShipment[]>("/api/admin/shipments").then((res) => {
+      if (!active) return;
+      if (res.ok) setRowsData(res.data ?? []);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const statuses = useMemo(
+    () => ["ALL", ...Array.from(new Set(rowsData.map((r) => r.statusCode))).sort()],
+    [rowsData]
+  );
+
   const filtered = useMemo(() => {
-    let rows = [...demoOpsShipments];
-    if (q.trim()) {
-      const key = q.trim().toLowerCase();
-      rows = rows.filter(
-        (r) =>
-          r.trackingNumber.toLowerCase().includes(key) ||
-          r.reference.toLowerCase().includes(key) ||
-          r.destination.toLowerCase().includes(key)
+    const key = q.trim().toLowerCase();
+    return rowsData.filter((r) => {
+      if (statusFilter !== "ALL" && r.statusCode !== statusFilter) return false;
+      if (!key) return true;
+      return [r.trackingNumber, r.origin, r.destination, r.recipient, r.carrier].some((v) =>
+        v.toLowerCase().includes(key)
       );
-    }
-    if (phase !== "ALL") rows = rows.filter((r) => r.phase === phase);
-    return rows;
-  }, [q, phase]);
+    });
+  }, [rowsData, q, statusFilter]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const rows = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
@@ -38,12 +72,12 @@ export default function OperationsShipmentsPage() {
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
         title="Operational shipments"
-        description="Demonstration shipment processing board. Partner linehaul may apply for international legs."
+        description="Live operational shipment processing queue from the database."
       />
       <Card className="grid gap-3 md:grid-cols-3">
         <Input
           aria-label="Search shipments"
-          placeholder="Search tracking or reference…"
+          placeholder="Search tracking, destination, recipient…"
           value={q}
           onChange={(e) => {
             setPage(0);
@@ -53,41 +87,42 @@ export default function OperationsShipmentsPage() {
         />
         <select
           className="focus-ring h-11 rounded-input border border-slate-300 bg-white px-3 text-sm"
-          aria-label="Phase filter"
-          value={phase}
+          aria-label="Status filter"
+          value={statusFilter}
           onChange={(e) => {
             setPage(0);
-            setPhase(e.target.value);
+            setStatusFilter(e.target.value);
           }}
         >
-          <option value="ALL">All phases</option>
-          {(Object.keys(OPS_SHIPMENT_PHASE_CONFIG) as OpsShipmentPhase[]).map((p) => (
-            <option key={p} value={p}>
-              {OPS_SHIPMENT_PHASE_CONFIG[p].label}
+          {statuses.map((s) => (
+            <option key={s} value={s}>
+              {s === "ALL" ? "All statuses" : s.replace(/_/g, " ")}
             </option>
           ))}
         </select>
       </Card>
 
-      {rows.length === 0 ? (
-        <EmptyState title="No shipments" description="No demonstration shipments match these filters." />
+      {loading ? (
+        <Card className="p-6 text-center text-sm text-slate-500">Loading shipments…</Card>
+      ) : rows.length === 0 ? (
+        <EmptyState title="No shipments" description="No shipments match these filters." />
       ) : (
         <Card className="overflow-x-auto p-0">
           <table className="min-w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3">Tracking</th>
-                <th className="px-4 py-3">Reference</th>
+                <th className="px-4 py-3">Recipient</th>
                 <th className="px-4 py-3">Lane</th>
-                <th className="px-4 py-3">Method</th>
-                <th className="px-4 py-3">Packages</th>
-                <th className="px-4 py-3">Warehouse</th>
-                <th className="px-4 py-3">Phase</th>
+                <th className="px-4 py-3">Service</th>
+                <th className="px-4 py-3">Weight</th>
+                <th className="px-4 py-3">Carrier</th>
+                <th className="px-4 py-3">Status</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((s) => (
-                <tr key={s.id} className="border-b border-slate-100 last:border-0">
+                <tr key={s.trackingNumber} className="border-b border-slate-100 last:border-0">
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/operations/shipments/${s.trackingNumber}` as never}
@@ -96,18 +131,15 @@ export default function OperationsShipmentsPage() {
                       {s.trackingNumber}
                     </Link>
                   </td>
-                  <td className="px-4 py-3">{s.reference}</td>
+                  <td className="px-4 py-3">{s.recipient}</td>
                   <td className="px-4 py-3">
                     {s.origin} → {s.destination}
                   </td>
-                  <td className="px-4 py-3">{s.method}</td>
-                  <td className="px-4 py-3">{s.packageCount}</td>
-                  <td className="px-4 py-3">{s.warehouseCode ?? "—"}</td>
+                  <td className="px-4 py-3">{s.service}</td>
+                  <td className="px-4 py-3">{s.weightKg} kg</td>
+                  <td className="px-4 py-3">{s.carrier}</td>
                   <td className="px-4 py-3">
-                    <OpsStatusBadge
-                      label={OPS_SHIPMENT_PHASE_CONFIG[s.phase].label}
-                      tone={OPS_SHIPMENT_PHASE_CONFIG[s.phase].tone}
-                    />
+                    <OpsStatusBadge label={s.status} tone={statusTone(s.statusCode)} />
                   </td>
                 </tr>
               ))}
@@ -116,10 +148,10 @@ export default function OperationsShipmentsPage() {
         </Card>
       )}
 
-      <div className="flex items-center justify-between text-sm">
-        <p className="text-slate-600">
-          Showing {rows.length} of {filtered.length} demonstration records
-        </p>
+      <div className="flex items-center justify-between text-xs text-slate-500">
+        <span>
+          Showing {rows.length} of {filtered.length} · page {page + 1}/{pageCount}
+        </span>
         <div className="flex gap-2">
           <Button type="button" variant="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
             Previous
@@ -127,7 +159,7 @@ export default function OperationsShipmentsPage() {
           <Button
             type="button"
             variant="secondary"
-            disabled={page >= pageCount - 1}
+            disabled={page + 1 >= pageCount}
             onClick={() => setPage((p) => p + 1)}
           >
             Next

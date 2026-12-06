@@ -1,47 +1,106 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Button, ButtonLink, Card, ChartContainer, KpiCard } from "@/components/design-system";
+import { useEffect, useState } from "react";
+import { Badge, ButtonLink, Card, ChartContainer, KpiCard } from "@/components/design-system";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
-import {
-  demoAdminShipments,
-  demoAuditEntries,
-  demoClaimCases,
-  demoRateApprovals,
-  demoSupportTickets,
-  getAdminOverviewStats
-} from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
 import {
   Building2,
-  ShieldAlert,
-  Users,
+  FileWarning,
   Package,
-  FileWarning
+  ShieldAlert,
+  Users
 } from "lucide-react";
 
-export function AdminDashboardView() {
-  const stats = getAdminOverviewStats();
-  const openClaims = demoClaimCases.filter((c) => c.status !== "Closed");
-  const escalated = demoSupportTickets.filter((t) => t.status === "Escalated");
-  const pendingApprovals = demoRateApprovals.filter((r) => r.reviewStatus.includes("Pending"));
-  const chartMax = Math.max(stats.shipments, 1);
+type AdminKpisPayload = {
+  customers: number;
+  organizations: number;
+  staffActive: number;
+  shipments: number;
+  activeShipments: number;
+  delivered: number;
+  exceptions: number;
+  openClaims: number;
+  activeTickets: number;
+  revenueTodayUsd: number;
+  outstandingCents: number;
+  recentAuditLogs: Array<{
+    id: string;
+    action: string;
+    entityType?: string | null;
+    entityId?: string | null;
+    actor: string;
+    createdAt: string;
+  }>;
+  exceptionShipments: Array<{
+    trackingNumber: string;
+    origin?: string | null;
+    destination?: string | null;
+    recipientName?: string | null;
+    status: string;
+  }>;
+};
 
+const EMPTY_KPIS: AdminKpisPayload = {
+  customers: 0,
+  organizations: 0,
+  staffActive: 0,
+  shipments: 0,
+  activeShipments: 0,
+  delivered: 0,
+  exceptions: 0,
+  openClaims: 0,
+  activeTickets: 0,
+  revenueTodayUsd: 0,
+  outstandingCents: 0,
+  recentAuditLogs: [],
+  exceptionShipments: []
+};
+
+export function AdminDashboardView() {
+  const [kpis, setKpis] = useState<AdminKpisPayload>(EMPTY_KPIS);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void apiFetch<AdminKpisPayload>("/api/admin/kpis").then((res) => {
+      if (cancelled) return;
+      setLoading(false);
+      if (res.ok && res.data) {
+        setKpis(res.data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const chartMax = Math.max(kpis.shipments, 1);
   const shipmentMix = [
-    { label: "Active", value: stats.activeShipments, tone: "bg-brand-info" },
-    { label: "Delivered", value: stats.delivered, tone: "bg-brand-success" },
-    { label: "Exceptions", value: stats.exceptions, tone: "bg-brand-danger" }
+    { label: "Active", value: kpis.activeShipments, tone: "bg-brand-info" },
+    { label: "Delivered", value: kpis.delivered, tone: "bg-brand-success" },
+    { label: "Exceptions / Holds", value: kpis.exceptions, tone: "bg-brand-danger" }
   ];
+
+  const outstandingLabel = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD"
+  }).format(kpis.outstandingCents / 100);
 
   return (
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="Administrator overview"
-        description="UI-28 enterprise management overview. Counts below are demonstration fixture tallies — not fabricated live company performance."
+        description={
+          loading
+            ? "Loading live database metrics…"
+            : "Live operational, customer, and financial metrics from your database."
+        }
         actions={
           <>
-            <ButtonLink href="/admin/dispatch/queue" variant="secondary">
-              Dispatch
+            <ButtonLink href="/admin/shipments/create" variant="secondary">
+              New shipment
             </ButtonLink>
             <ButtonLink href="/admin/finance">Finance</ButtonLink>
             <ButtonLink href="/admin/reports" variant="ghost">
@@ -51,41 +110,36 @@ export function AdminDashboardView() {
         }
       />
 
-      <AdminUiNote>
-        Platform figures are derived only from labelled Module 5 demonstration records. Do not treat them as verified
-        operational or financial KPIs. Impersonation is not available in this console.
-      </AdminUiNote>
-
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Customers" value={stats.customers} hint="Demo directory count" tone="info" icon={<Users size={18} aria-hidden />} />
-        <KpiCard label="Organizations" value={stats.organizations} hint="Corporate demo orgs" tone="info" icon={<Building2 size={18} aria-hidden />} />
-        <KpiCard label="Active staff" value={stats.staffActive} hint="Account status Active" tone="success" />
-        <KpiCard label="Shipments (demo)" value={stats.shipments} hint="Fixture shipment rows" tone="info" icon={<Package size={18} aria-hidden />} />
+        <KpiCard label="Customers" value={kpis.customers} hint="Registered customer accounts" tone="info" icon={<Users size={18} aria-hidden />} />
+        <KpiCard label="Organizations" value={kpis.organizations} hint="Corporate accounts" tone="info" icon={<Building2 size={18} aria-hidden />} />
+        <KpiCard label="Active staff" value={kpis.staffActive} hint="Staff accounts in database" tone="success" />
+        <KpiCard label="Total shipments" value={kpis.shipments} hint="Database shipment records" tone="info" icon={<Package size={18} aria-hidden />} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Open exceptions" value={stats.exceptions} hint="Shipment EXCEPTION status" tone="danger" icon={<ShieldAlert size={18} aria-hidden />} />
-        <KpiCard label="Open claims" value={stats.openClaims} hint="Demo claim cases" tone="warning" icon={<FileWarning size={18} aria-hidden />} />
-        <KpiCard label="Pending approvals" value={stats.pendingApprovals} hint="Rate reviews (demo)" tone="warning" />
-        <KpiCard label="Outstanding (demo)" value={stats.outstandingLabel} hint="Finance index label only" tone="default" />
+        <KpiCard label="Open exceptions" value={kpis.exceptions} hint="Exception & hold shipments" tone="danger" icon={<ShieldAlert size={18} aria-hidden />} />
+        <KpiCard label="Open claims" value={kpis.openClaims} hint="Submitted or under review" tone="warning" icon={<FileWarning size={18} aria-hidden />} />
+        <KpiCard label="Open tickets" value={kpis.activeTickets} hint="Active support queue" tone="warning" />
+        <KpiCard label="Outstanding AR" value={outstandingLabel} hint="Due & overdue invoices" tone="default" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
         <ChartContainer
           title="Operational summary"
-          description="Shipment status mix from demonstration admin fixtures — not live network volume."
+          description="Live shipment status breakdown from the database."
         >
-          <div className="space-y-3" role="img" aria-label="Demonstration shipment status mix">
+          <div className="space-y-3" role="img" aria-label="Live shipment status mix">
             {shipmentMix.map((row) => (
               <div key={row.label} className="space-y-1">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium text-brand-navy">{row.label}</span>
+                  <span className="font-medium text-brand-navy dark:text-white">{row.label}</span>
                   <span className="ns-meta">{row.value}</span>
                 </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div
                     className={`h-full rounded-full ${row.tone}`}
-                    style={{ width: `${Math.max(row.value ? 8 : 0, (row.value / chartMax) * 100)}%` }}
+                    style={{ width: `${row.value ? Math.max(8, (row.value / chartMax) * 100) : 0}%` }}
                   />
                 </div>
               </div>
@@ -96,31 +150,33 @@ export function AdminDashboardView() {
         <Card className="space-y-3 border-l-4 border-l-brand-danger">
           <div className="flex items-center justify-between gap-2">
             <h2 className="ns-card-title">Administrative alerts</h2>
-            <Badge tone="warning">Demonstration</Badge>
+            <Badge tone={kpis.exceptions > 0 ? "danger" : "success"}>
+              {kpis.exceptions > 0 ? "Action needed" : "Clear"}
+            </Badge>
           </div>
           <ul className="space-y-2 text-sm">
             <li className="rounded-input border border-ns-border px-3 py-2">
-              <p className="font-semibold text-brand-navy">{openClaims.length} open claims</p>
-              <p className="ns-meta">Requires claims desk review (demo)</p>
+              <p className="font-semibold text-brand-navy dark:text-white">{kpis.openClaims} open claims</p>
+              <p className="ns-meta">Claims awaiting review</p>
             </li>
             <li className="rounded-input border border-ns-border px-3 py-2">
-              <p className="font-semibold text-brand-navy">{escalated.length} escalated tickets</p>
-              <p className="ns-meta">Support desk fixtures</p>
+              <p className="font-semibold text-brand-navy dark:text-white">{kpis.activeTickets} open tickets</p>
+              <p className="ns-meta">Customer support queue</p>
             </li>
             <li className="rounded-input border border-ns-border px-3 py-2">
-              <p className="font-semibold text-brand-navy">{pendingApprovals.length} pending rate approvals</p>
-              <p className="ns-meta">Commercial review queue (demo)</p>
+              <p className="font-semibold text-brand-navy dark:text-white">{kpis.exceptions} hold / exception shipments</p>
+              <p className="ns-meta">Requires operational follow-up</p>
             </li>
           </ul>
           <div className="flex flex-wrap gap-3">
-            <Link href={"/admin/claims" as never} className="text-sm font-semibold text-brand-navy hover:underline">
+            <Link href={"/admin/claims" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
               Claims
             </Link>
-            <Link href={"/admin/support-desk" as never} className="text-sm font-semibold text-brand-navy hover:underline">
+            <Link href={"/admin/support-desk" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
               Support
             </Link>
-            <Link href={"/admin/rate-approvals" as never} className="text-sm font-semibold text-brand-navy hover:underline">
-              Rate approvals
+            <Link href={"/admin/shipments" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
+              Shipments
             </Link>
           </div>
         </Card>
@@ -130,87 +186,52 @@ export function AdminDashboardView() {
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="ns-card-title">Recent activities</h2>
-            <Link href={"/admin/audit-logs" as never} className="text-sm font-semibold text-brand-navy hover:underline">
+            <Link href={"/admin/audit-logs" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
               Audit logs
             </Link>
           </div>
-          <ul className="divide-y divide-ns-border text-sm">
-            {demoAuditEntries.slice(0, 6).map((a) => (
-              <li key={a.id} className="py-2.5">
-                <p className="font-medium text-brand-navy">{a.summary}</p>
-                <p className="ns-meta">
-                  {a.user} · {a.category} · {new Date(a.at).toLocaleString()} · {a.outcome}
-                </p>
-              </li>
-            ))}
-          </ul>
+          {kpis.recentAuditLogs.length === 0 ? (
+            <p className="text-sm text-slate-500">No audit events recorded yet.</p>
+          ) : (
+            <ul className="divide-y divide-ns-border text-sm">
+              {kpis.recentAuditLogs.map((a) => (
+                <li key={a.id} className="py-2.5">
+                  <p className="font-medium text-brand-navy dark:text-white">{a.action}</p>
+                  <p className="ns-meta">
+                    {a.actor} · {a.entityType ?? "System"} · {new Date(a.createdAt).toLocaleString()}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
 
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="ns-card-title">Exception summary</h2>
-            <Link href={"/admin/exceptions" as never} className="text-sm font-semibold text-brand-navy hover:underline">
+            <h2 className="ns-card-title">Exception & hold summary</h2>
+            <Link href={"/admin/exceptions" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
               Exceptions
             </Link>
           </div>
-          <ul className="divide-y divide-ns-border text-sm">
-            {demoAdminShipments
-              .filter((s) => s.status === "EXCEPTION")
-              .slice(0, 5)
-              .map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+          {kpis.exceptionShipments.length === 0 ? (
+            <p className="text-sm text-slate-500">No shipments currently in exception or hold status.</p>
+          ) : (
+            <ul className="divide-y divide-ns-border text-sm">
+              {kpis.exceptionShipments.map((s) => (
+                <li key={s.trackingNumber} className="flex items-center justify-between gap-2 py-2.5">
                   <div>
-                    <Link
-                      href={`/admin/shipments/${s.trackingNumber}` as never}
-                      className="font-mono font-semibold text-brand-navy hover:underline"
-                    >
+                    <Link href={`/admin/shipments/${s.trackingNumber}` as never} className="font-mono font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
                       {s.trackingNumber}
                     </Link>
                     <p className="ns-meta">
-                      {s.origin} → {s.destination}
+                      {s.recipientName ?? "—"} · {s.origin ?? "—"} → {s.destination ?? "—"}
                     </p>
                   </div>
-                  <Badge tone="danger">{s.status}</Badge>
+                  <Badge tone="danger">{s.status.replaceAll("_", " ")}</Badge>
                 </li>
               ))}
-            {demoAdminShipments.filter((s) => s.status === "EXCEPTION").length === 0 ? (
-              <li className="py-2 text-slate-500">No EXCEPTION shipments in demonstration fixtures.</li>
-            ) : null}
-          </ul>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="space-y-2 text-sm">
-          <h2 className="ns-card-title">User & organization overview</h2>
-          <p>Customers: {stats.customers} (demo)</p>
-          <p>Organizations: {stats.organizations} (demo)</p>
-          <p>Staff active: {stats.staffActive} (demo)</p>
-          <Link href={"/admin/staff" as never} className="font-semibold text-brand-navy hover:underline">
-            Staff directory
-          </Link>
-        </Card>
-        <Card className="space-y-2 text-sm">
-          <h2 className="ns-card-title">Financial administration</h2>
-          <p>Invoiced index: {stats.invoicedLabel}</p>
-          <p>Outstanding index: {stats.outstandingLabel}</p>
-          <p>Collections index: {stats.collectionsLabel}</p>
-          <Link href={"/admin/invoices" as never} className="font-semibold text-brand-navy hover:underline">
-            Accounts receivable
-          </Link>
-        </Card>
-        <Card className="space-y-2 text-sm">
-          <h2 className="ns-card-title">System configuration</h2>
-          <p>Roles & permissions reflect `lib/rbac.ts`.</p>
-          <p>Audit and settings remain permission-gated.</p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link href={"/admin/permissions" as never} className="font-semibold text-brand-navy hover:underline">
-              Permissions
-            </Link>
-            <Link href={"/admin/settings" as never} className="font-semibold text-brand-navy hover:underline">
-              Settings
-            </Link>
-          </div>
+            </ul>
+          )}
         </Card>
       </div>
     </section>

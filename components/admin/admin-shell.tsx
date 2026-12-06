@@ -5,8 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { DemoDataBanner } from "@/components/dashboard/demo-banner";
-import { ADMIN_DEMO_NOTICE } from "@/lib/demo/admin-fixtures";
 import { Input, SearchField } from "@/components/design-system/ui";
 import { NotificationPanel } from "@/components/admin/notification-panel";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -237,7 +235,6 @@ export function AdminShell({
         </ShellMobileDrawer>
 
         <ShellContent className="md:px-5">
-          <DemoDataBanner notice={ADMIN_DEMO_NOTICE} />
           {children}
         </ShellContent>
       </div>

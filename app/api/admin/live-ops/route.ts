@@ -1,11 +1,11 @@
 import { jsonOk, requirePermission } from "@/lib/api";
-import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
+import { titleStatus } from "@/lib/query-api";
 import { memoryStore } from "@/lib/repository/memory-store";
 
 export async function GET(request: Request) {
   const { error } = await requirePermission("shipments.view");
   if (error) return error;
-  ensureGlobalDemoData();
 
   const { searchParams } = new URL(request.url);
   const q = (searchParams.get("q") ?? "").toLowerCase();
@@ -14,20 +14,48 @@ export async function GET(request: Request) {
   const serviceType = searchParams.get("serviceType");
   const carrier = (searchParams.get("carrier") ?? "").toLowerCase();
 
-  let rows = ((memoryStore as { liveOps?: Array<Record<string, unknown>> }).liveOps ?? []).map((r) => ({
-    id: String(r.id),
-    serviceType: String(r.serviceType),
-    carrier: String(r.carrier),
-    region: String(r.region) as "US" | "EU" | "APAC" | "ME",
-    route: String(r.route),
-    status: String(r.status) as "In Transit" | "Delivered" | "Exception" | "Customs Hold" | "Out for Delivery"
-  }));
+  let rows: Array<{
+    id: string;
+    serviceType: string;
+    carrier: string;
+    region: string;
+    route: string;
+    status: string;
+  }> = [];
+
+  if (isDatabaseConfigured()) {
+    try {
+      const shipments = await prisma.shipment.findMany({
+        orderBy: { updatedAt: "desc" },
+        take: 100
+      });
+      rows = shipments.map((s) => ({
+        id: s.trackingNumber,
+        serviceType: titleStatus(s.serviceType),
+        carrier: s.carrier || "NecoShip",
+        region: (s.destination || s.origin || "Global").split(",").pop()?.trim() || "Global",
+        route: `${s.origin || "Origin"} → ${s.destination || "Destination"}`,
+        status: titleStatus(s.status)
+      }));
+    } catch {
+      rows = [];
+    }
+  } else {
+    rows = memoryStore.shipments.map((s) => ({
+      id: s.trackingNumber,
+      serviceType: titleStatus(s.serviceType),
+      carrier: s.carrier || "NecoShip",
+      region: (s.destination || s.origin || "Global").split(",").pop()?.trim() || "Global",
+      route: `${s.origin} → ${s.destination}`,
+      status: titleStatus(s.status)
+    }));
+  }
 
   if (q) rows = rows.filter((r) => `${r.id} ${r.carrier} ${r.route}`.toLowerCase().includes(q));
   if (carrier && carrier !== "all") rows = rows.filter((r) => r.carrier.toLowerCase().includes(carrier));
-  if (region && region !== "All") rows = rows.filter((r) => r.region === region);
-  if (status && status !== "All") rows = rows.filter((r) => r.status === status);
-  if (serviceType && serviceType !== "All") rows = rows.filter((r) => r.serviceType === serviceType);
+  if (region && region !== "All") rows = rows.filter((r) => r.region.toLowerCase().includes(region.toLowerCase()));
+  if (status && status !== "All") rows = rows.filter((r) => r.status.toLowerCase().includes(status.toLowerCase()));
+  if (serviceType && serviceType !== "All") rows = rows.filter((r) => r.serviceType.toLowerCase().includes(serviceType.toLowerCase()));
 
   return jsonOk(rows);
 }

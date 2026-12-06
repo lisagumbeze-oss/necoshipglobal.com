@@ -1,65 +1,100 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Badge, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { AdminUiNote } from "@/components/admin/admin-ui-note";
-import { demoAdminPayments, demoAuditEntries } from "@/lib/demo/admin-fixtures";
+import { apiFetch } from "@/lib/client-api";
 
-const discrepancies = [
-  {
-    id: "disc1",
-    reference: "REC-DEMO-01",
-    summary: "Demonstration variance narrative between invoice INV-ADM-1101 and pending bank transfer",
-    status: "Open"
-  }
-];
+type CarrierInvoiceRow = {
+  id: string;
+  carrier: string;
+  invoiceNumber: string;
+  amountUsd: number;
+  matched: boolean;
+  varianceUsd: number;
+};
+
+type PaymentRow = {
+  id: string;
+  customer: string;
+  amountUsd: number;
+  status: string;
+  createdAt: string;
+};
 
 export default function AdminReconciliationPage() {
+  const [carrierInvoices, setCarrierInvoices] = useState<CarrierInvoiceRow[]>([]);
+  const [payments, setPayments] = useState<PaymentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ carrierInvoices: CarrierInvoiceRow[]; payments: PaymentRow[] }>("/api/admin/finance").then((res) => {
+      if (!active) return;
+      if (res.ok) {
+        setCarrierInvoices(res.data.carrierInvoices ?? []);
+        setPayments(res.data.payments ?? []);
+      }
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const discrepancies = carrierInvoices.filter((c) => !c.matched || c.varianceUsd !== 0);
+
   return (
     <section className="mx-auto max-w-6xl space-y-5">
       <DashboardPageHeader
         title="Payment reconciliation"
-        description="Overview of demonstration reconciliation and discrepancy reporting. No live matching is executed."
+        description="Carrier invoice variances and live payment ledger activity."
       />
-      <AdminUiNote>
-        Reconciliation actions from legacy finance APIs are not invoked here. This page is a UI overview only.
-      </AdminUiNote>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="space-y-3">
-          <h2 className="font-semibold text-brand-navy">Transaction discrepancy reporting</h2>
-          <ul className="space-y-2 text-sm">
-            {discrepancies.map((d) => (
-              <li key={d.id} className="rounded-md border border-slate-100 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono font-semibold text-brand-navy">{d.reference}</p>
-                  <Badge tone="warning">{d.status}</Badge>
-                </div>
-                <p className="mt-1 text-slate-600">{d.summary}</p>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card className="space-y-3">
-          <h2 className="font-semibold text-brand-navy">Financial activity history (demo)</h2>
-          <ul className="divide-y divide-slate-100 text-sm">
-            {demoAdminPayments.map((p) => (
-              <li key={p.id} className="py-2">
-                <p className="font-medium text-brand-navy">
-                  {p.reference} · {p.amountLabel}
-                </p>
-                <p className="text-xs text-slate-500">
-                  {p.party} · {p.status}
-                </p>
-              </li>
-            ))}
-            {demoAuditEntries
-              .filter((a) => a.category === "Finance")
-              .map((a) => (
-                <li key={a.id} className="py-2">
-                  <p className="font-medium text-brand-navy">{a.summary}</p>
-                  <p className="text-xs text-slate-500">{new Date(a.at).toLocaleString()}</p>
+          <h2 className="font-semibold text-brand-navy">Carrier invoice discrepancies</h2>
+          {loading ? (
+            <p className="text-sm text-slate-500">Loading…</p>
+          ) : discrepancies.length === 0 ? (
+            <p className="text-sm text-slate-500">No open carrier invoice discrepancies.</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {discrepancies.map((d) => (
+                <li key={d.id} className="rounded-md border border-slate-100 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-mono font-semibold text-brand-navy">
+                      {d.carrier} · {d.invoiceNumber}
+                    </p>
+                    <Badge tone="warning">Variance ${d.varianceUsd.toLocaleString()}</Badge>
+                  </div>
+                  <p className="mt-1 text-slate-600">Total billed: ${d.amountUsd.toLocaleString()}</p>
                 </li>
               ))}
-          </ul>
+            </ul>
+          )}
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="font-semibold text-brand-navy">Recent payment ledger</h2>
+          {loading ? (
+            <p className="text-sm text-slate-500">Loading…</p>
+          ) : payments.length === 0 ? (
+            <p className="text-sm text-slate-500">No payments recorded in the database.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100 text-sm">
+              {payments.map((p) => (
+                <li key={p.id} className="py-2">
+                  <p className="font-medium text-brand-navy">
+                    {p.customer} · ${p.amountUsd.toLocaleString()}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {p.status} · {new Date(p.createdAt).toLocaleString()}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       </div>
     </section>

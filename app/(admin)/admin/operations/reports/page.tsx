@@ -1,22 +1,50 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
-import { getOpsOverviewStats, demoWarehouses, demoVehicles, demoDrivers } from "@/lib/demo/operations-fixtures";
-import { OPS_UI_ROLES } from "@/lib/demo/operations-status";
+import { apiFetch } from "@/lib/client-api";
+
+type KpiData = {
+  shipments: number;
+  inTransit: number;
+  exceptions: number;
+};
 
 export default function OperationsReportsPage() {
-  const stats = getOpsOverviewStats();
+  const [kpis, setKpis] = useState<KpiData>({ shipments: 0, inTransit: 0, exceptions: 0 });
+  const [driverCount, setDriverCount] = useState(0);
+  const [warehouseCount, setWarehouseCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      apiFetch<KpiData>("/api/admin/kpis"),
+      apiFetch<unknown[]>("/api/admin/drivers"),
+      apiFetch<{ locations: unknown[] }>("/api/admin/warehouse")
+    ]).then(([kpiRes, drvRes, whRes]) => {
+      if (!active) return;
+      if (kpiRes.ok) setKpis(kpiRes.data);
+      if (drvRes.ok && Array.isArray(drvRes.data)) setDriverCount(drvRes.data.length);
+      if (whRes.ok && Array.isArray(whRes.data.locations)) setWarehouseCount(whRes.data.locations.length);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section className="mx-auto max-w-ns-xl space-y-5">
       <DashboardPageHeader
         title="Operations reports"
-        description="High-level demonstration summaries for managers. Not actual NECO performance statistics."
+        description="Live operational metrics aggregated from database records."
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Network shipments (demo)", value: stats.total },
-          { label: "In transit (demo)", value: stats.inTransit },
-          { label: "Exceptions (demo)", value: stats.exceptions },
-          { label: "Facilities (demo)", value: demoWarehouses.length }
+          { label: "Total shipments", value: kpis.shipments },
+          { label: "In transit", value: kpis.inTransit },
+          { label: "Exceptions & holds", value: kpis.exceptions },
+          { label: "Warehouse facilities", value: warehouseCount }
         ].map((i) => (
           <Card key={i.label} className="space-y-1">
             <p className="text-xs font-semibold uppercase text-slate-500">{i.label}</p>
@@ -24,26 +52,10 @@ export default function OperationsReportsPage() {
           </Card>
         ))}
       </div>
-      <Card className="grid gap-3 text-sm sm:grid-cols-2">
-        <div>
-          <h2 className="font-semibold text-brand-navy">Fleet snapshot</h2>
-          <p className="text-slate-600">Vehicles in demo directory: {demoVehicles.length}</p>
-          <p className="text-slate-600">Drivers in demo directory: {demoDrivers.length}</p>
-          <p className="mt-2 text-xs text-amber-800">
-            Vehicle entities are UI fixtures only — no Prisma Vehicle model yet.
-          </p>
-        </div>
-        <div>
-          <h2 className="font-semibold text-brand-navy">Role readiness (UI labels)</h2>
-          <ul className="mt-1 list-disc pl-5 text-slate-600">
-            {OPS_UI_ROLES.map((r) => (
-              <li key={r.id}>
-                {r.label} → {r.prismaHint}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-amber-800">Labels are not security enforcement.</p>
-        </div>
+      <Card className="space-y-2 text-sm">
+        <h2 className="font-semibold text-brand-navy">Fleet & warehouse summary</h2>
+        <p className="text-slate-600">Registered drivers in database: {driverCount}</p>
+        <p className="text-slate-600">Registered warehouse facilities: {warehouseCount}</p>
       </Card>
     </section>
   );

@@ -7,7 +7,6 @@ import { MapPin, Pencil } from "lucide-react";
 import { Badge, Button, Card } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { LiveMap, MapErrorBoundary, MapLayersControl, useMapLayerPrefs, buildTrackingGeo } from "@/components/maps";
-import { getAdminShipment } from "@/lib/demo/admin-fixtures";
 import { apiFetch } from "@/lib/client-api";
 import type { TrackingShipmentDto } from "@/lib/maps/serialize-tracking";
 import {
@@ -35,8 +34,6 @@ export default function AdminShipmentDetailPage() {
     layersOpen,
     setLayersOpen
   } = useMapLayerPrefs(false);
-
-  const demoShipment = getAdminShipment(trackingId);
 
   const loadLive = useCallback(async () => {
     setLoading(true);
@@ -69,14 +66,14 @@ export default function AdminShipmentDetailPage() {
     [liveShipment, trackingId]
   );
 
-  if (loading && !demoShipment) {
+  if (loading) {
     return <p className="p-6 text-sm text-slate-600">Loading shipment…</p>;
   }
 
-  if (!liveShipment && !demoShipment) {
+  if (!liveShipment) {
     return (
       <section className="mx-auto max-w-3xl space-y-4">
-        <DashboardPageHeader title="Shipment not found" description="No shipment matches this reference." />
+        <DashboardPageHeader title="Shipment not found" description="No shipment in the database matches this tracking number." />
         <Link href={"/admin/shipments" as never} className="text-sm font-semibold text-brand-navy hover:underline">
           Back to shipments
         </Link>
@@ -84,48 +81,40 @@ export default function AdminShipmentDetailPage() {
     );
   }
 
-  const editable: EditableAdminShipment | null = liveShipment
-    ? {
-        trackingNumber: liveShipment.trackingNumber,
-        origin: liveShipment.origin ?? "",
-        destination: liveShipment.destination ?? "",
-        statusCode: liveShipment.status,
-        status: liveShipment.status,
-        progress: liveShipment.progress,
-        eta: liveShipment.eta,
-        currentLocation: liveShipment.currentLocation,
-        senderName: liveShipment.senderName,
-        senderPhone: liveShipment.senderPhone,
-        senderEmail: liveShipment.senderEmail,
-        senderAddress: liveShipment.senderAddress,
-        recipientName: liveShipment.recipientName,
-        deliveryInstructions: liveShipment.deliveryInstructions,
-        carrier: liveShipment.carrier,
-        serviceType: liveShipment.serviceType,
-        weightKg: liveShipment.weightKg,
-        lengthCm: liveShipment.lengthCm,
-        widthCm: liveShipment.widthCm,
-        heightCm: liveShipment.heightCm,
-        amountCents: liveShipment.amountCents,
-        currency: liveShipment.currency,
-        itemName: liveShipment.itemName,
-        commodity: liveShipment.commodity
-      }
-    : null;
+  const editable: EditableAdminShipment = {
+    trackingNumber: liveShipment.trackingNumber,
+    origin: liveShipment.origin ?? "",
+    destination: liveShipment.destination ?? "",
+    statusCode: liveShipment.status,
+    status: liveShipment.status,
+    progress: liveShipment.progress,
+    eta: liveShipment.eta,
+    currentLocation: liveShipment.currentLocation,
+    senderName: liveShipment.senderName,
+    senderPhone: liveShipment.senderPhone,
+    senderEmail: liveShipment.senderEmail,
+    senderAddress: liveShipment.senderAddress,
+    recipientName: liveShipment.recipientName,
+    deliveryInstructions: liveShipment.deliveryInstructions,
+    carrier: liveShipment.carrier,
+    serviceType: liveShipment.serviceType,
+    weightKg: liveShipment.weightKg,
+    lengthCm: liveShipment.lengthCm,
+    widthCm: liveShipment.widthCm,
+    heightCm: liveShipment.heightCm,
+    amountCents: liveShipment.amountCents,
+    currency: liveShipment.currency,
+    itemName: liveShipment.itemName,
+    commodity: liveShipment.commodity
+  };
 
-  const displayOrigin = liveShipment?.origin ?? demoShipment?.origin ?? "—";
-  const displayDest = liveShipment?.destination ?? demoShipment?.destination ?? "—";
-  const displayStatus = liveShipment?.status ?? demoShipment?.status ?? "—";
-  const timeline = liveShipment?.events?.length
-    ? liveShipment.events.map((e) => ({
-        at: e.occurredAt ? new Date(e.occurredAt).toLocaleString() : "—",
-        label: e.description,
-        location: e.location
-      }))
-    : [
-        { at: demoShipment?.bookedAt ?? "—", label: "Booking recorded (demo)", location: demoShipment?.origin },
-        { at: "—", label: `Current status: ${displayStatus} (demo)`, location: demoShipment?.destination }
-      ];
+  const displayOrigin = liveShipment.origin ?? "—";
+  const displayDest = liveShipment.destination ?? "—";
+  const timeline = (liveShipment.events ?? []).map((e) => ({
+    at: e.occurredAt ? new Date(e.occurredAt).toLocaleString() : "—",
+    label: e.description,
+    location: e.location
+  }));
 
   return (
     <section className="mx-auto max-w-5xl space-y-5">
@@ -134,16 +123,12 @@ export default function AdminShipmentDetailPage() {
         description={`${displayOrigin} → ${displayDest}`}
         actions={
           <div className="flex flex-wrap gap-2">
-            {editable ? (
-              <>
-                <Button type="button" onClick={() => setStatusModalOpen(true)}>
-                  <MapPin size={15} /> Update status
-                </Button>
-                <Button type="button" variant="secondary" onClick={() => setEditModalOpen(true)}>
-                  <Pencil size={15} /> Edit details
-                </Button>
-              </>
-            ) : null}
+            <Button type="button" onClick={() => setStatusModalOpen(true)}>
+              <MapPin size={15} /> Update status
+            </Button>
+            <Button type="button" variant="secondary" onClick={() => setEditModalOpen(true)}>
+              <Pencil size={15} /> Edit details
+            </Button>
             <Link href={"/admin/shipments" as never} className="inline-flex items-center px-3 text-sm font-semibold text-brand-navy hover:underline">
               Back
             </Link>
@@ -154,15 +139,15 @@ export default function AdminShipmentDetailPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold text-brand-navy">Shipment summary</h2>
-          <p>Sender: {liveShipment?.senderName ?? "—"} {liveShipment?.senderEmail ? `(${liveShipment.senderEmail})` : ""}</p>
-          <p>Sender address: {liveShipment?.senderAddress ?? displayOrigin}</p>
-          <p>Recipient: {liveShipment?.recipientName ?? demoShipment?.customer ?? "—"}</p>
-          <p>Carrier: {liveShipment?.carrier ?? "NecoShip"}</p>
-          <p>Service: {(liveShipment?.serviceType ?? demoShipment?.method ?? "—").replaceAll("_", " ")}</p>
-          <p>Current location: {liveShipment?.currentLocation ?? "—"}</p>
-          <p>ETA: {liveShipment?.eta ? new Date(liveShipment.eta).toLocaleDateString() : "—"}</p>
+          <p>Sender: {liveShipment.senderName ?? "—"} {liveShipment.senderEmail ? `(${liveShipment.senderEmail})` : ""}</p>
+          <p>Sender address: {liveShipment.senderAddress ?? displayOrigin}</p>
+          <p>Recipient: {liveShipment.recipientName ?? "—"}</p>
+          <p>Carrier: {liveShipment.carrier ?? "NecoShip"}</p>
+          <p>Service: {(liveShipment.serviceType ?? "—").replaceAll("_", " ")}</p>
+          <p>Current location: {liveShipment.currentLocation ?? "—"}</p>
+          <p>ETA: {liveShipment.eta ? new Date(liveShipment.eta).toLocaleDateString() : "—"}</p>
           <p>
-            Status: <Badge>{displayStatus.replaceAll("_", " ")}</Badge>
+            Status: <Badge>{liveShipment.status.replaceAll("_", " ")}</Badge>
           </p>
         </Card>
 
@@ -177,14 +162,14 @@ export default function AdminShipmentDetailPage() {
                 basemap={mapType}
                 satelliteLabels={satelliteLabels}
                 showPorts={showPorts}
-                serviceType={liveShipment?.serviceType}
+                serviceType={liveShipment.serviceType}
                 originAddress={displayOrigin}
                 destinationAddress={displayDest}
-                currentAddress={liveShipment?.currentLocation}
+                currentAddress={liveShipment.currentLocation}
                 trackingNumber={trackingId}
-                itemName={liveShipment?.itemName || liveShipment?.commodity}
-                status={displayStatus}
-                alertMessage={liveShipment?.alertMessage}
+                itemName={liveShipment.itemName || liveShipment.commodity}
+                status={liveShipment.status}
+                alertMessage={liveShipment.alertMessage}
               />
             </MapErrorBoundary>
             <MapLayersControl
@@ -203,16 +188,20 @@ export default function AdminShipmentDetailPage() {
 
       <Card className="space-y-3">
         <h2 className="font-semibold text-brand-navy">Tracking timeline</h2>
-        <ul className="space-y-2 text-sm">
-          {timeline.map((t, idx) => (
-            <li key={idx} className="rounded-md border border-slate-100 px-3 py-2">
-              <p className="font-medium text-brand-navy">{t.label}</p>
-              <p className="text-xs text-slate-500">
-                {[t.location, t.at].filter(Boolean).join(" · ")}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {timeline.length === 0 ? (
+          <p className="text-sm text-slate-500">No tracking events recorded yet.</p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {timeline.map((t, idx) => (
+              <li key={idx} className="rounded-md border border-slate-100 px-3 py-2">
+                <p className="font-medium text-brand-navy">{t.label}</p>
+                <p className="text-xs text-slate-500">
+                  {[t.location, t.at].filter(Boolean).join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
 
       <ShipmentStatusModal

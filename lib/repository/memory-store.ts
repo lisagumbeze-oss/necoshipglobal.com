@@ -271,212 +271,28 @@ function seedStore(): MemoryStore {
     recurringSchedules: [],
     deliveryAppointments: [],
     pickWaves: [],
-    rateRules: [
-      {
-        id: "rr_prefer_cheapest",
-        name: "Prefer cheapest under 5kg",
-        priority: 10,
-        active: true,
-        conditions: { maxWeightKg: 5 },
-        actions: { sortBy: "price_asc", preferCarriers: ["USPS", "NecoShip Ground"] }
-      },
-      {
-        id: "rr_express_intl",
-        name: "Force express for international high value",
-        priority: 20,
-        active: true,
-        conditions: { international: true, minDeclaredValueCents: 50000 },
-        actions: { requireServiceTypes: ["EXPRESS_AIR"], excludeCarriers: ["Partner Ocean"] }
-      },
-      {
-        id: "rr_fuel_surcharge",
-        name: "Apply fuel surcharge EU lanes",
-        priority: 5,
-        active: true,
-        conditions: { destZones: ["EU", "DE", "FR", "GB"] },
-        actions: { surchargePct: 8.5 }
-      }
-    ],
+    rateRules: [],
     manifests: [],
-    labelProfiles: [
-      {
-        id: "lp_zpl_4x6",
-        name: "Zebra 4x6 Thermal",
-        format: "ZPL",
-        widthIn: 4,
-        heightIn: 6,
-        dpi: 203,
-        printerLanguage: "ZPL II",
-        isDefault: true
-      },
-      {
-        id: "lp_pdf_4x6",
-        name: "PDF 4x6",
-        format: "PDF",
-        widthIn: 4,
-        heightIn: 6,
-        dpi: 300,
-        printerLanguage: "PDF",
-        isDefault: false
-      },
-      {
-        id: "lp_epl_4x6",
-        name: "EPL 4x6 Legacy",
-        format: "EPL",
-        widthIn: 4,
-        heightIn: 6,
-        dpi: 203,
-        printerLanguage: "EPL2",
-        isDefault: false
-      }
-    ],
+    labelProfiles: [],
     screeningHits: [],
     contactMessages: [],
     exceptions: [],
-    pickups: [
-      {
-        id: "pkp_seed_1",
-        shipmentId: "shp_seed_1",
-        trackingNumber: "NSGUS100000001",
-        scheduledStart: new Date(Date.now() + 1000 * 60 * 60 * 4).toISOString(),
-        scheduledEnd: new Date(Date.now() + 1000 * 60 * 60 * 8).toISOString(),
-        status: "SCHEDULED",
-        address: "1200 Flower St, Los Angeles, CA",
-        carrierPickupId: "fx_pkp_seed_1"
-      },
-      {
-        id: "pkp_seed_2",
-        shipmentId: "shp_seed_2",
-        trackingNumber: "NSGUS100000002",
-        scheduledStart: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-        scheduledEnd: new Date(Date.now() + 1000 * 60 * 60 * 2).toISOString(),
-        status: "IN_PROGRESS",
-        address: "88 Market St, San Francisco, CA",
-        carrierPickupId: "ups_pkp_seed_2"
-      },
-      {
-        id: "pkp_seed_3",
-        shipmentId: "shp_seed_3",
-        trackingNumber: "NSGEU100000003",
-        scheduledStart: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-        scheduledEnd: new Date(Date.now() - 1000 * 60 * 60 * 20).toISOString(),
-        status: "COMPLETED",
-        address: "Hauptbahnhof 1, Frankfurt, DE",
-        carrierPickupId: "dhl_pkp_seed_3"
-      }
-    ],
+    pickups: [],
     customs: [],
     drivers: [],
-    rateCards: [
-      {
-        id: "rc_1",
-        name: "US-EU Express",
-        originZone: "US",
-        destZone: "EU",
-        serviceType: "EXPRESS_AIR",
-        carrier: "NecoShip",
-        weightMinKg: 0,
-        weightMaxKg: 70,
-        baseCents: 4200,
-        perKgCents: 850
-      }
-    ],
-    promos: [
-      {
-        id: "promo_1",
-        code: "WELCOME10",
-        percentOff: 10,
-        active: true,
-        maxUses: 1000,
-        usedCount: 12
-      }
-    ],
-    refunds: [
-      {
-        id: "ref_seed_1",
-        shipmentId: "shp_seed_2",
-        trackingNumber: "NSGUS100000002",
-        userId: "usr_seed_1",
-        amountCents: 4500,
-        currency: "USD",
-        reason: "Delayed delivery",
-        status: "PENDING",
-        createdAt: now
-      }
-    ],
-    warehouseLocations: [
-      {
-        id: "wh_lax",
-        code: "LAX-01",
-        name: "Los Angeles Hub",
-        bins: [
-          { code: "A-01", sku: "BOX-SM", qty: 240 },
-          { code: "A-02", sku: "BOX-MD", qty: 120 },
-          { code: "B-01", sku: "LABEL-ROLL", qty: 80 }
-        ]
-      },
-      {
-        id: "wh_fra",
-        code: "FRA-01",
-        name: "Frankfurt Hub",
-        bins: [
-          { code: "C-01", sku: "BOX-LG", qty: 64 },
-          { code: "C-02", sku: "TAPE-CLR", qty: 200 }
-        ]
-      }
-    ],
-    warehouseMovements: [
-      {
-        id: "wm_seed_1",
-        locationId: "wh_lax",
-        binCode: "A-01",
-        sku: "BOX-SM",
-        qtyDelta: -12,
-        reason: "Outbound pack",
-        createdAt: now
-      }
-    ],
-    carriers: [
-      { carrier: "FedEx", status: "HEALTHY", latencyMs: 120 },
-      { carrier: "UPS", status: "HEALTHY", latencyMs: 140 },
-      { carrier: "DHL", status: "DEGRADED", latencyMs: 820 },
-      { carrier: "USPS", status: "HEALTHY", latencyMs: 95 },
-      { carrier: "ShipEngine", status: "HEALTHY", latencyMs: 110 }
-    ],
+    rateCards: [],
+    promos: [],
+    refunds: [],
+    warehouseLocations: [],
+    warehouseMovements: [],
+    carriers: [],
     carrierInvoices: [],
     blogPosts: [],
     auditLogs: [],
     systemLogs: [],
     templates: [],
     complianceRequests: [],
-    tickets: [
-      {
-        id: "tkt_seed_1",
-        number: "TKT-1001",
-        userId: "usr_seed_1",
-        assigneeId: null,
-        shipmentId: "shp_seed_1",
-        subject: "Pickup window missed",
-        status: "OPEN",
-        priority: 1,
-        createdAt: now,
-        updatedAt: now,
-        messages: []
-      },
-      {
-        id: "tkt_seed_2",
-        number: "TKT-1002",
-        userId: "usr_seed_1",
-        assigneeId: "usr_agent_1",
-        shipmentId: "shp_seed_2",
-        subject: "Customs hold — docs needed",
-        status: "IN_PROGRESS",
-        priority: 2,
-        createdAt: now,
-        updatedAt: now,
-        messages: []
-      }
-    ],
+    tickets: [],
     notificationPrefs: []
   };
 }

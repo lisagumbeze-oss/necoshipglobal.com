@@ -1,5 +1,3 @@
-import { getDemoShipment } from "@/lib/demo/customer-fixtures";
-
 export type TrackingEventDto = {
   description: string;
   location?: string | null;
@@ -118,32 +116,6 @@ export function serializeTrackingShipment(shipment: Record<string, unknown>): Tr
     alertMessage:
       (shipment.alertMessage as string | null | undefined) ??
       (holdEvent?.description || null),
-    events,
-    demonstration: Boolean(shipment.demonstration)
+    events
   };
-}
-
-/** Labelled demo fallback for NS-DEMO-* tracking numbers when no live/memory record exists. */
-export function getDemoTrackingShipment(trackingNumber: string): TrackingShipmentDto | null {
-  const demo = getDemoShipment(trackingNumber);
-  if (!demo) return null;
-  return serializeTrackingShipment({
-    trackingNumber: demo.trackingNumber,
-    status: demo.status,
-    origin: demo.origin,
-    destination: demo.destination,
-    createdAt: demo.bookingDate,
-    eta: demo.estimatedDelivery,
-    currentLocation: demo.currentLocation,
-    recipientToken: null,
-    events: demo.events.map((event) => ({
-      description: event.description,
-      location: event.location,
-      occurredAt: event.timestamp,
-      status: event.status,
-      lat: event.lat ?? null,
-      lng: event.lng ?? null
-    })),
-    demonstration: true
-  });
 }

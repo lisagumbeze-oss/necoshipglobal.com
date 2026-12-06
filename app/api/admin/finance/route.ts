@@ -1,51 +1,90 @@
 import { jsonOk, requirePermission } from "@/lib/api";
-import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
+import { isDatabaseConfigured, prisma } from "@/lib/db";
 import { memoryStore } from "@/lib/repository/memory-store";
 
 export async function GET(request: Request) {
   const { error } = await requirePermission("finance.view");
   if (error) return error;
-  ensureGlobalDemoData();
 
   const status = new URL(request.url).searchParams.get("status");
-  const customers = memoryStore.customers ?? [];
-  const usersById = new Map(memoryStore.users.map((u) => [u.id, u]));
 
-  let invoices = memoryStore.invoices.map((i, idx) => {
-    const user = usersById.get(i.userId);
-    const customer =
-      customers.find((c) => String(c.email ?? "") === (user?.email ?? "")) ??
-      customers[idx % Math.max(customers.length, 1)];
-    return {
-      id: i.number,
-      customer: customer ? String(customer.name) : user?.companyName || user?.name || user?.email || "Account",
-      customerId: customer ? String(customer.id) : undefined,
-      userId: i.userId,
-      amount: i.amountCents / 100,
-      status: i.status === "PAID" ? "Paid" : i.status === "OVERDUE" ? "Overdue" : i.status === "DUE" ? "Due" : i.status
-    };
-  });
+  if (isDatabaseConfigured()) {
+    try {
+      const [dbInvoices, dbPayments, dbCarrierInvoices] = await Promise.all([
+        prisma.invoice.findMany({
+          orderBy: { createdAt: "desc" },
+          include: { user: { select: { name: true, companyName: true, email: true } } }
+        }),
+        prisma.payment.findMany({
+          orderBy: { createdAt: "desc" },
+          include: { user: { select: { name: true, companyName: true, email: true } } }
+        }),
+        prisma.carrierInvoice.findMany({ orderBy: { createdAt: "desc" } })
+      ]);
+
+      let invoices = dbInvoices.map((i) => ({
+        id: i.number,
+        customer: i.user.companyName || i.user.name || i.user.email,
+        userId: i.userId,
+        amount: i.amountCents / 100,
+        currency: i.currency,
+        dueAt: i.dueAt ? i.dueAt.toISOString().slice(0, 10) : "—",
+        status:
+          i.status === "PAID"
+            ? "Paid"
+            : i.status === "OVERDUE"
+              ? "Overdue"
+              : i.status === "DUE"
+                ? "Due"
+                : i.status
+      }));
+
+      if (status && status !== "All") {
+        invoices = invoices.filter((i) => i.status.toLowerCase().includes(status.toLowerCase()));
+      }
+
+      const payments = dbPayments.map((p) => ({
+        id: p.id,
+        customer: p.user.companyName || p.user.name || p.user.email,
+        amountUsd: p.amountCents / 100,
+        currency: p.currency,
+        method: p.method,
+        status: p.status,
+        createdAt: p.createdAt.toISOString()
+      }));
+
+      const carrierInvoices = dbCarrierInvoices.map((c) => ({
+        id: c.id,
+        carrier: c.carrier,
+        invoiceNumber: c.invoiceNumber,
+        amountUsd: c.amountCents / 100,
+        matched: c.matched,
+        varianceUsd: (c.varianceCents ?? 0) / 100
+      }));
+
+      return jsonOk({ invoices, payments, carrierInvoices, refunds: [] });
+    } catch {
+      /* fallback below */
+    }
+  }
+
+  let invoices = memoryStore.invoices.map((i) => ({
+    id: i.number,
+    customer: "Account",
+    userId: i.userId,
+    amount: i.amountCents / 100,
+    currency: i.currency,
+    dueAt: i.dueAt ?? "—",
+    status: i.status
+  }));
   if (status && status !== "All") {
     invoices = invoices.filter((i) => i.status.toLowerCase().includes(status.toLowerCase()));
   }
 
-  const carrierInvoices = memoryStore.carrierInvoices.map((c) => ({
-    id: String(c.id),
-    carrier: String(c.carrier),
-    invoiceNumber: String(c.invoiceNumber),
-    amountUsd: Number(c.amountCents ?? 0) / 100,
-    matched: Boolean(c.matched),
-    varianceUsd: Number(c.varianceCents ?? 0) / 100
-  }));
-
-  const refunds = memoryStore.refunds.map((r) => ({
-    id: String(r.id),
-    trackingNumber: String(r.trackingNumber ?? ""),
-    amountUsd: Number(r.amountCents ?? 0) / 100,
-    reason: String(r.reason ?? ""),
-    status: String(r.status ?? ""),
-    createdAt: String(r.createdAt ?? "")
-  }));
-
-  return jsonOk({ invoices, carrierInvoices, refunds });
+  return jsonOk({
+    invoices,
+    payments: [],
+    carrierInvoices: [],
+    refunds: memoryStore.refunds
+  });
 }

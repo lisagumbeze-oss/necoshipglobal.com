@@ -5,7 +5,7 @@ export default function DeliveriesCompletedPage() {
     <DeliveryList
       statuses={["DELIVERED"]}
       title="Completed deliveries"
-      description="Demonstration successfully delivered stops."
+      description="Successfully delivered shipments."
     />
   );
 }
