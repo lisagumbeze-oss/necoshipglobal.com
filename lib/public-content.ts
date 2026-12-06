@@ -17,6 +17,7 @@ export type PublicService = {
   description: string;
   icon: LucideIcon;
   image: string;
+  imageClassName?: string;
 };
 
 /** Capability-focused services — no unverified volume or partnership claims. */
@@ -28,7 +29,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "International air freight for documents, parcels and commercial cargo, with milestone visibility from booking through delivery handoff.",
     icon: Plane,
-    image: "/images/services/air-freight.svg"
+    image: "/images/services/air-freight.jpg"
   },
   {
     id: "ocean-freight",
@@ -37,7 +38,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Ocean freight for full-container and consolidated loads, coordinated from origin gateway to destination delivery where arranged.",
     icon: Ship,
-    image: "/images/services/ocean-freight.svg"
+    image: "/images/services/ocean-freight.jpg"
   },
   {
     id: "road-transport",
@@ -46,7 +47,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Road transportation for domestic and cross-border lanes, including linehaul and distribution handoffs where available.",
     icon: Truck,
-    image: "/images/services/ground-shipping.svg"
+    image: "/images/services/road-transport.jpg"
   },
   {
     id: "last-mile",
@@ -55,7 +56,8 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Last-mile delivery coordination with status updates and proof-of-delivery capture when the lane supports it.",
     icon: Package,
-    image: "/images/services/ground-shipping.svg"
+    image: "/images/services/last-mile.jpg",
+    imageClassName: "object-[center_20%]"
   },
   {
     id: "freight-forwarding",
@@ -64,7 +66,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Freight forwarding that connects booking, documentation, carrier selection and delivery planning into one customer journey.",
     icon: Globe2,
-    image: "/images/services/air-freight.svg"
+    image: "/images/services/freight-forwarding.jpg"
   },
   {
     id: "warehousing",
@@ -73,7 +75,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Warehousing support for inbound receipt, storage and outbound preparation as part of a broader logistics programme.",
     icon: Warehouse,
-    image: "/images/services/customs-brokerage.svg"
+    image: "/images/services/warehousing.jpg"
   },
   {
     id: "customs",
@@ -82,7 +84,7 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Customs coordination to help assemble commercial documents, classification inputs and clearance handoffs with licensed partners where required.",
     icon: ShieldCheck,
-    image: "/images/services/customs-brokerage.svg"
+    image: "/images/services/customs.jpg"
   },
   {
     id: "corporate",
@@ -91,7 +93,8 @@ export const PUBLIC_SERVICES: PublicService[] = [
     description:
       "Corporate logistics programmes for recurring lanes, multi-site shipping and account-managed commercial contracts.",
     icon: Building2,
-    image: "/images/services/ocean-freight.svg"
+    image: "/images/services/corporate-logistics.jpg",
+    imageClassName: "object-[center_25%]"
   }
 ];
 

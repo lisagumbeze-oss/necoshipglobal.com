@@ -34,6 +34,10 @@ export type MemoryShipment = {
   carrierShipmentId: string | null;
   origin: string;
   destination: string;
+  senderName?: string | null;
+  senderPhone?: string | null;
+  senderEmail?: string | null;
+  senderAddress?: string | null;
   recipientName: string | null;
   recipientPhone: string | null;
   recipientEmail: string | null;

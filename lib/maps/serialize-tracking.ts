@@ -23,6 +23,10 @@ export type TrackingShipmentDto = {
   deliveredAt?: string | null;
   currentLocation?: string | null;
   recipientToken?: string | null;
+  senderName?: string | null;
+  senderPhone?: string | null;
+  senderEmail?: string | null;
+  senderAddress?: string | null;
   recipientName?: string | null;
   deliveryInstructions?: string | null;
   weightKg?: number | null;
@@ -96,6 +100,10 @@ export function serializeTrackingShipment(shipment: Record<string, unknown>): Tr
     deliveredAt: asIso(shipment.deliveredAt),
     currentLocation: (shipment.currentLocation as string | null | undefined) ?? null,
     recipientToken: (shipment.recipientToken as string | null | undefined) ?? null,
+    senderName: (shipment.senderName as string | null | undefined) ?? null,
+    senderPhone: (shipment.senderPhone as string | null | undefined) ?? null,
+    senderEmail: (shipment.senderEmail as string | null | undefined) ?? null,
+    senderAddress: (shipment.senderAddress as string | null | undefined) ?? null,
     recipientName: (shipment.recipientName as string | null | undefined) ?? null,
     deliveryInstructions: (shipment.deliveryInstructions as string | null | undefined) ?? null,
     weightKg: asNumber(shipment.weightKg),

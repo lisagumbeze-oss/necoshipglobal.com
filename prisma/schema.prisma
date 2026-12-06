@@ -308,6 +308,12 @@ model Shipment {
   carrierShipmentId  String?
   originAddressId    String?
   destinationAddressId String?
+  origin             String?
+  destination        String?
+  senderName         String?
+  senderPhone        String?
+  senderEmail        String?
+  senderAddress      String?
   recipientName      String?
   recipientPhone     String?
   recipientEmail     String?

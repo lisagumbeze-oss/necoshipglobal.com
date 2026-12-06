@@ -114,11 +114,17 @@ export default function HomePage() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PUBLIC_SERVICES.map(({ icon: Icon, id, label, short, image }) => (
+            {PUBLIC_SERVICES.map(({ icon: Icon, id, label, short, image, imageClassName }) => (
               <Link key={id} href={`/services#${id}` as never} className="group block">
                 <Card className="h-full overflow-hidden p-0 transition group-hover:-translate-y-0.5 group-hover:shadow-card">
-                  <div className="relative h-28 w-full bg-slate-100">
-                    <Image src={image} alt="" fill className="object-cover" sizes="(max-width: 1024px) 50vw, 25vw" />
+                  <div className="relative aspect-[16/10] w-full bg-slate-100">
+                    <Image
+                      src={image}
+                      alt=""
+                      fill
+                      className={`object-cover ${imageClassName ?? "object-center"}`}
+                      sizes="(max-width: 1024px) 50vw, 25vw"
+                    />
                   </div>
                   <div className="space-y-2 p-4">
                     <div className="inline-flex rounded-input bg-brand-yellow/25 p-2 text-brand-navy">

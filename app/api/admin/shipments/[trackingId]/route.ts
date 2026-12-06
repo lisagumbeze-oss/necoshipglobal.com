@@ -29,6 +29,12 @@ const patchSchema = z.object({
   progress: z.number().int().min(0).max(100).optional(),
   eta: z.string().nullable().optional(),
   currentLocation: z.string().nullable().optional(),
+  origin: z.string().min(2).optional(),
+  destination: z.string().min(2).optional(),
+  senderName: z.string().nullable().optional(),
+  senderPhone: z.string().nullable().optional(),
+  senderEmail: z.union([z.string().email(), z.literal(""), z.null()]).optional(),
+  senderAddress: z.string().nullable().optional(),
   recipientName: z.string().nullable().optional(),
   recipientPhone: z.string().nullable().optional(),
   recipientEmail: z.union([z.string().email(), z.literal(""), z.null()]).optional(),
@@ -77,6 +83,7 @@ export async function PATCH(
 
   const patch = {
     ...parsed.data,
+    senderEmail: parsed.data.senderEmail === "" ? null : parsed.data.senderEmail,
     recipientEmail:
       parsed.data.recipientEmail === "" ? null : parsed.data.recipientEmail
   };

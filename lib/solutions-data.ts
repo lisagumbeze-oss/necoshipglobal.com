@@ -37,7 +37,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "Container visibility from gate-in to discharge.",
     heroDescription:
       "Unify vessel schedules, port events, and container milestones so planners act on one trusted ocean timeline.",
-    image: "/images/services/ocean-freight.svg",
+    image: "/images/services/ocean-freight.jpg",
     icon: Ship,
     overview: [
       "Ocean freight spans fragmented carrier notices, terminal updates, and spreadsheet ETAs. NecoShip collapses that noise into a single shipment timeline your ops team trusts.",
@@ -89,7 +89,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "AWB status and hub handoffs you can trust.",
     heroDescription:
       "Give time-critical freight full visibility — airway bill milestones, hub transfers, and live ETA confidence.",
-    image: "/images/services/air-freight.svg",
+    image: "/images/services/air-freight.jpg",
     icon: Plane,
     overview: [
       "Air cargo moves fast, yet shipment updates often lag across airlines and handling agents. NecoShip keeps AWB milestones and recovery paths visible in real time.",
@@ -132,7 +132,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "Dispatch clarity from linehaul to final doorstep.",
     heroDescription:
       "Follow OSRM road-snapped routes, driver dispatches, and recipient delivery confirmations in real time.",
-    image: "/images/services/ground-shipping.svg",
+    image: "/images/services/road-transport.jpg",
     icon: Truck,
     overview: [
       "Regional linehaul and last-mile delivery determine customer satisfaction. NecoShip pairs live dispatch boards with road-snapped route tracking.",
@@ -175,7 +175,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "Post-purchase visibility that builds buyer trust.",
     heroDescription:
       "Cut 'where is my order' tickets with branded tracking pages and automated milestone emails.",
-    image: "/images/highlights/warehouse-ops.svg",
+    image: "/images/services/warehousing.jpg",
     icon: ShoppingBag,
     overview: [
       "Modern online brands lose repeat revenue when post-purchase communication goes dark. NecoShip delivers clean, live tracking pages for every parcel.",
@@ -218,7 +218,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "Zero-gap compliance for sensitive cargo.",
     heroDescription:
       "Keep commercial invoices, HS codes, sanctions screening, and customs clearance aligned with every movement.",
-    image: "/images/services/customs-brokerage.svg",
+    image: "/images/services/customs.jpg",
     icon: Pill,
     overview: [
       "Healthcare, biotech, and regulated shipments cannot afford paperwork holds. NecoShip keeps customs checklists and commercial invoices attached to the shipment record.",
@@ -261,7 +261,7 @@ export const SOLUTIONS: SolutionPage[] = [
     heroTitle: "Control tower governance for global supply chains.",
     heroDescription:
       "Coordinate corporate organizations, cost centers, negotiated rate cards, and multi-modal freight in one console.",
-    image: "/images/highlights/control-tower.svg",
+    image: "/images/services/corporate-logistics.jpg",
     icon: Factory,
     overview: [
       "Enterprise shippers need strict cost allocation, negotiated rate enforcement, and cross-regional visibility across air, ocean, and ground.",

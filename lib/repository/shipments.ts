@@ -217,6 +217,10 @@ export async function bookShipment(input: {
   quoteId?: string;
   origin: string;
   destination: string;
+  senderName?: string;
+  senderPhone?: string;
+  senderEmail?: string;
+  senderAddress?: string;
   recipientName: string;
   recipientPhone?: string;
   recipientEmail?: string;
@@ -227,6 +231,7 @@ export async function bookShipment(input: {
   heightCm?: number;
   declaredValueCents?: number;
   commodity?: string;
+  itemName?: string;
   hsCode?: string;
   incoterms?: string;
   serviceType?: ServiceType | string;
@@ -252,7 +257,10 @@ export async function bookShipment(input: {
   const trackingNumber = generateTrackingNumber();
   const recipientToken = generateRecipientToken();
   const serviceType = (input.serviceType ?? "EXPRESS_AIR") as ServiceType;
-  const shipFrom = placeToParty(input.origin, "Shipper", { phone: undefined });
+  const shipFrom = placeToParty(input.senderAddress || input.origin, input.senderName || "Shipper", {
+    phone: input.senderPhone,
+    email: input.senderEmail
+  });
   const shipTo = placeToParty(input.destination, input.recipientName, {
     phone: input.recipientPhone,
     email: input.recipientEmail
@@ -317,6 +325,10 @@ export async function bookShipment(input: {
     carrierShipmentId: label.carrierShipmentId,
     origin: input.origin,
     destination: input.destination,
+    senderName: input.senderName ?? null,
+    senderPhone: input.senderPhone ?? null,
+    senderEmail: input.senderEmail ?? null,
+    senderAddress: input.senderAddress ?? input.origin,
     recipientName: input.recipientName,
     recipientPhone: input.recipientPhone ?? null,
     recipientEmail: input.recipientEmail ?? null,
@@ -326,7 +338,10 @@ export async function bookShipment(input: {
     widthCm: input.widthCm ?? null,
     heightCm: input.heightCm ?? null,
     declaredValueCents: input.declaredValueCents ?? null,
-    commodity: input.commodity ?? null,
+    commodity: input.commodity ?? input.itemName ?? null,
+    itemName: input.itemName ?? input.commodity ?? null,
+    currentLocation: input.origin,
+    progress: 10,
     hsCode: input.hsCode ?? null,
     incoterms: input.incoterms ?? null,
     insuranceCents: input.insuranceCents ?? null,
@@ -467,6 +482,12 @@ export async function bookShipment(input: {
           serviceType,
           carrier: shipment.carrier ?? undefined,
           carrierShipmentId: shipment.carrierShipmentId ?? undefined,
+          origin: input.origin,
+          destination: input.destination,
+          senderName: input.senderName,
+          senderPhone: input.senderPhone,
+          senderEmail: input.senderEmail,
+          senderAddress: input.senderAddress ?? input.origin,
           recipientName: input.recipientName,
           recipientPhone: input.recipientPhone,
           recipientEmail: input.recipientEmail,
@@ -476,7 +497,10 @@ export async function bookShipment(input: {
           widthCm: input.widthCm,
           heightCm: input.heightCm,
           declaredValueCents: input.declaredValueCents,
-          commodity: input.commodity,
+          commodity: input.commodity ?? input.itemName,
+          itemName: input.itemName ?? input.commodity,
+          currentLocation: input.origin,
+          progress: 10,
           hsCode: input.hsCode,
           incoterms: input.incoterms,
           insuranceCents: input.insuranceCents,
@@ -533,10 +557,14 @@ export async function bookShipment(input: {
     ]);
   }
   if (input.recipientPhone) {
-    await sendSms({
-      to: input.recipientPhone,
-      body: `NecoShip: shipment ${trackingNumber} booked. Track: /tracking?id=${trackingNumber}`
-    });
+    try {
+      await sendSms({
+        to: input.recipientPhone,
+        body: `NecoShip: shipment ${trackingNumber} booked. Track: /tracking?id=${trackingNumber}`
+      });
+    } catch {
+      /* SMS is best-effort during booking */
+    }
   }
 
   return shipment;
@@ -677,6 +705,12 @@ export type AdminShipmentPatch = {
   progress?: number;
   eta?: string | null;
   currentLocation?: string | null;
+  origin?: string;
+  destination?: string;
+  senderName?: string | null;
+  senderPhone?: string | null;
+  senderEmail?: string | null;
+  senderAddress?: string | null;
   recipientName?: string | null;
   recipientPhone?: string | null;
   recipientEmail?: string | null;
@@ -719,6 +753,12 @@ export async function updateAdminShipment(trackingNumber: string, patch: AdminSh
           progress: patch.progress !== undefined ? patch.progress : undefined,
           eta: patch.eta !== undefined ? (patch.eta ? new Date(patch.eta) : null) : undefined,
           currentLocation: patch.currentLocation !== undefined ? patch.currentLocation : undefined,
+          origin: patch.origin !== undefined ? patch.origin : undefined,
+          destination: patch.destination !== undefined ? patch.destination : undefined,
+          senderName: patch.senderName !== undefined ? patch.senderName : undefined,
+          senderPhone: patch.senderPhone !== undefined ? patch.senderPhone : undefined,
+          senderEmail: patch.senderEmail !== undefined ? patch.senderEmail : undefined,
+          senderAddress: patch.senderAddress !== undefined ? patch.senderAddress : undefined,
           recipientName: patch.recipientName !== undefined ? patch.recipientName : undefined,
           recipientPhone: patch.recipientPhone !== undefined ? patch.recipientPhone : undefined,
           recipientEmail: patch.recipientEmail !== undefined ? patch.recipientEmail : undefined,
@@ -778,6 +818,12 @@ export async function updateAdminShipment(trackingNumber: string, patch: AdminSh
       if (patch.progress !== undefined) mem.progress = patch.progress;
       if (patch.eta !== undefined) mem.eta = patch.eta;
       if (patch.currentLocation !== undefined) mem.currentLocation = patch.currentLocation;
+      if (patch.origin !== undefined) mem.origin = patch.origin;
+      if (patch.destination !== undefined) mem.destination = patch.destination;
+      if (patch.senderName !== undefined) mem.senderName = patch.senderName;
+      if (patch.senderPhone !== undefined) mem.senderPhone = patch.senderPhone;
+      if (patch.senderEmail !== undefined) mem.senderEmail = patch.senderEmail;
+      if (patch.senderAddress !== undefined) mem.senderAddress = patch.senderAddress;
       if (patch.recipientName !== undefined) mem.recipientName = patch.recipientName;
       if (patch.recipientPhone !== undefined) mem.recipientPhone = patch.recipientPhone;
       if (patch.recipientEmail !== undefined) mem.recipientEmail = patch.recipientEmail;

@@ -94,6 +94,10 @@ export default function AdminShipmentDetailPage() {
         progress: liveShipment.progress,
         eta: liveShipment.eta,
         currentLocation: liveShipment.currentLocation,
+        senderName: liveShipment.senderName,
+        senderPhone: liveShipment.senderPhone,
+        senderEmail: liveShipment.senderEmail,
+        senderAddress: liveShipment.senderAddress,
         recipientName: liveShipment.recipientName,
         deliveryInstructions: liveShipment.deliveryInstructions,
         carrier: liveShipment.carrier,
@@ -150,6 +154,8 @@ export default function AdminShipmentDetailPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold text-brand-navy">Shipment summary</h2>
+          <p>Sender: {liveShipment?.senderName ?? "—"} {liveShipment?.senderEmail ? `(${liveShipment.senderEmail})` : ""}</p>
+          <p>Sender address: {liveShipment?.senderAddress ?? displayOrigin}</p>
           <p>Recipient: {liveShipment?.recipientName ?? demoShipment?.customer ?? "—"}</p>
           <p>Carrier: {liveShipment?.carrier ?? "NecoShip"}</p>
           <p>Service: {(liveShipment?.serviceType ?? demoShipment?.method ?? "—").replaceAll("_", " ")}</p>

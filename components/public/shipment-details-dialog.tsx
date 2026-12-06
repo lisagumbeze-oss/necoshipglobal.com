@@ -130,6 +130,13 @@ export function ShipmentDetailsDialog({ shipment }: { shipment: TrackingShipment
                 <DetailRow label="Delivered" value={formatDateTime(shipment.deliveredAt)} />
               </DetailSection>
 
+              <DetailSection title="Sender (Origin)">
+                <DetailRow label="Name" value={shipment.senderName} />
+                <DetailRow label="Phone" value={shipment.senderPhone} />
+                <DetailRow label="Email" value={shipment.senderEmail} />
+                <DetailRow label="Address" value={shipment.senderAddress || shipment.origin} />
+              </DetailSection>
+
               <DetailSection title="Recipient & Cargo">
                 <DetailRow label="Recipient" value={shipment.recipientName} />
                 <DetailRow label="Instructions" value={shipment.deliveryInstructions} />

@@ -28,6 +28,10 @@ export type EditableAdminShipment = {
   progress?: number | null;
   eta?: string | null;
   currentLocation?: string | null;
+  senderName?: string | null;
+  senderPhone?: string | null;
+  senderEmail?: string | null;
+  senderAddress?: string | null;
   recipient?: string | null;
   recipientName?: string | null;
   recipientPhone?: string | null;

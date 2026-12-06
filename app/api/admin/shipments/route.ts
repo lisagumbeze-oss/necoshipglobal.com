@@ -63,6 +63,10 @@ export async function GET(request: Request) {
       currency: String(s.currency ?? "USD"),
       updatedAt: String(s.updatedAt ?? new Date().toISOString()),
       createdAt: String(s.createdAt ?? new Date().toISOString()),
+      senderName: (s.senderName as string | null | undefined) ?? "",
+      senderPhone: (s.senderPhone as string | null | undefined) ?? "",
+      senderEmail: (s.senderEmail as string | null | undefined) ?? "",
+      senderAddress: (s.senderAddress as string | null | undefined) ?? origin,
       recipient: String(s.recipientName ?? ""),
       recipientPhone: (s.recipientPhone as string | null | undefined) ?? "",
       recipientEmail: (s.recipientEmail as string | null | undefined) ?? (s.guestEmail as string | null | undefined) ?? "",
@@ -102,6 +106,10 @@ const bookSchema = z.object({
   customerEmail: z.string().email().optional(),
   origin: z.string().min(2),
   destination: z.string().min(2),
+  senderName: z.string().min(1).optional(),
+  senderPhone: z.string().optional(),
+  senderEmail: z.union([z.string().email(), z.literal("")]).optional(),
+  senderAddress: z.string().optional(),
   recipientName: z.string().min(1),
   recipientPhone: z.string().optional(),
   recipientEmail: z.string().email().optional(),
@@ -145,6 +153,8 @@ export async function POST(request: Request) {
       ? await findUserByEmail(parsed.data.customerEmail)
       : null;
 
+  const actorUser = customer ?? (await findUserById(session.user.id).catch(() => null));
+
   let amountCents = parsed.data.amountCents;
   if (parsed.data.promoCode) {
     const promo = memoryStore.promos.find(
@@ -156,26 +166,33 @@ export async function POST(request: Request) {
     }
   }
 
-  const shipment = await bookShipment({
-    ...parsed.data,
-    commodity: parsed.data.commodity ?? parsed.data.itemName,
-    recipientEmail: parsed.data.recipientEmail ?? parsed.data.customerEmail,
-    guestEmail: parsed.data.customerEmail ?? parsed.data.recipientEmail,
-    amountCents,
-    userId: customer?.id ?? session.user.id
-  });
+  try {
+    const shipment = await bookShipment({
+      ...parsed.data,
+      senderEmail: parsed.data.senderEmail || undefined,
+      commodity: parsed.data.commodity ?? parsed.data.itemName,
+      recipientEmail: parsed.data.recipientEmail ?? parsed.data.customerEmail,
+      guestEmail: parsed.data.customerEmail ?? parsed.data.recipientEmail,
+      amountCents,
+      userId: actorUser?.id
+    });
 
-  await writeAuditLog({
-    userId: session.user.id,
-    action: "admin.shipment.booked",
-    entityType: "Shipment",
-    entityId: shipment.id,
-    meta: {
-      trackingNumber: shipment.trackingNumber,
-      customerUserId: customer?.id ?? session.user.id,
-      amountCents
-    }
-  });
+    await writeAuditLog({
+      userId: actorUser?.id ?? null,
+      action: "admin.shipment.booked",
+      entityType: "Shipment",
+      entityId: shipment.id,
+      meta: {
+        trackingNumber: shipment.trackingNumber,
+        customerUserId: actorUser?.id ?? null,
+        amountCents
+      }
+    });
 
-  return jsonOk(shipment, { status: 201 });
+    return jsonOk(shipment, { status: 201 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Failed to create shipment";
+    const status = message.toLowerCase().includes("sanctions") ? 403 : 400;
+    return jsonError(message, status);
+  }
 }

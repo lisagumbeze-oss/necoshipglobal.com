@@ -26,6 +26,10 @@ export default function AdminCreateShipmentPage() {
   const [form, setForm] = useState({
     origin: "Los Angeles, US",
     destination: "Frankfurt, DE",
+    senderName: "",
+    senderPhone: "",
+    senderEmail: "",
+    senderAddress: "",
     recipientName: "",
     recipientPhone: "",
     recipientEmail: "",
@@ -47,8 +51,12 @@ export default function AdminCreateShipmentPage() {
   const validateStep = (targetStep: number): boolean => {
     setError("");
     if (targetStep === 0) {
-      if (!form.origin.trim() || !form.destination.trim() || !form.recipientName.trim()) {
-        setError("Origin, destination, and recipient name are required.");
+      if (!form.origin.trim() || !form.destination.trim() || !form.senderName.trim() || !form.recipientName.trim()) {
+        setError("Origin, destination, sender name, and recipient name are required.");
+        return false;
+      }
+      if (form.senderEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.senderEmail.trim())) {
+        setError("Enter a valid sender email address.");
         return false;
       }
       if (form.recipientEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.recipientEmail.trim())) {
@@ -82,6 +90,10 @@ export default function AdminCreateShipmentPage() {
       body: JSON.stringify({
         origin: form.origin.trim(),
         destination: form.destination.trim(),
+        senderName: form.senderName.trim(),
+        senderPhone: form.senderPhone.trim() || undefined,
+        senderEmail: form.senderEmail.trim() || undefined,
+        senderAddress: form.senderAddress.trim() || form.origin.trim(),
         recipientName: form.recipientName.trim(),
         recipientPhone: form.recipientPhone.trim() || undefined,
         recipientEmail: form.recipientEmail.trim() || undefined,
@@ -182,30 +194,61 @@ export default function AdminCreateShipmentPage() {
 
       <Card className="space-y-4">
         {step === 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Origin</label>
-              <Input value={form.origin} onChange={(e) => update("origin", e.target.value)} placeholder="City, Country" />
+          <div className="space-y-5">
+            <div className="space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-navy">
+                Sender (Origin)
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Sender name</label>
+                  <Input value={form.senderName} onChange={(e) => update("senderName", e.target.value)} placeholder="Full name or company" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Sender email</label>
+                  <Input type="email" value={form.senderEmail} onChange={(e) => update("senderEmail", e.target.value)} placeholder="sender@company.com" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Sender phone</label>
+                  <Input value={form.senderPhone} onChange={(e) => update("senderPhone", e.target.value)} placeholder="+1 555 0100" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Origin city / port</label>
+                  <Input value={form.origin} onChange={(e) => update("origin", e.target.value)} placeholder="Los Angeles, US" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Sender street address (optional)</label>
+                  <Input value={form.senderAddress} onChange={(e) => update("senderAddress", e.target.value)} placeholder="1200 Harbor Blvd, Los Angeles, CA" />
+                </div>
+              </div>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Destination</label>
-              <Input value={form.destination} onChange={(e) => update("destination", e.target.value)} placeholder="City, Country" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient name</label>
-              <Input value={form.recipientName} onChange={(e) => update("recipientName", e.target.value)} placeholder="Full name or company" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient email</label>
-              <Input type="email" value={form.recipientEmail} onChange={(e) => update("recipientEmail", e.target.value)} placeholder="name@company.com" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient phone</label>
-              <Input value={form.recipientPhone} onChange={(e) => update("recipientPhone", e.target.value)} placeholder="+1 555 0199" />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Delivery instructions</label>
-              <Input value={form.deliveryInstructions} onChange={(e) => update("deliveryInstructions", e.target.value)} placeholder="Dock 4, signature required" />
+
+            <div className="space-y-3 border-t border-ns-border pt-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand-navy">
+                Recipient (Destination)
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient name</label>
+                  <Input value={form.recipientName} onChange={(e) => update("recipientName", e.target.value)} placeholder="Full name or company" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient email</label>
+                  <Input type="email" value={form.recipientEmail} onChange={(e) => update("recipientEmail", e.target.value)} placeholder="name@company.com" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Recipient phone</label>
+                  <Input value={form.recipientPhone} onChange={(e) => update("recipientPhone", e.target.value)} placeholder="+49 30 123456" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Destination address</label>
+                  <Input value={form.destination} onChange={(e) => update("destination", e.target.value)} placeholder="Frankfurt, DE" />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Delivery instructions</label>
+                  <Input value={form.deliveryInstructions} onChange={(e) => update("deliveryInstructions", e.target.value)} placeholder="Dock 4, signature required" />
+                </div>
+              </div>
             </div>
           </div>
         ) : null}
@@ -285,6 +328,8 @@ export default function AdminCreateShipmentPage() {
             <h2 className="font-semibold text-brand-navy">Review booking summary</h2>
             <div className="grid gap-3 rounded-input border border-ns-border bg-slate-50 p-4 sm:grid-cols-2">
               <p><span className="text-slate-500">Lane:</span> {form.origin} → {form.destination}</p>
+              <p><span className="text-slate-500">Sender:</span> {form.senderName} {form.senderEmail ? `(${form.senderEmail})` : ""}</p>
+              <p><span className="text-slate-500">Sender phone/addr:</span> {[form.senderPhone, form.senderAddress].filter(Boolean).join(" · ") || form.origin}</p>
               <p><span className="text-slate-500">Recipient:</span> {form.recipientName} {form.recipientEmail ? `(${form.recipientEmail})` : ""}</p>
               <p><span className="text-slate-500">Item:</span> {form.itemName}</p>
               <p><span className="text-slate-500">Service:</span> {form.serviceType.replaceAll("_", " ")} · {form.carrier}</p>

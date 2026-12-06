@@ -20,6 +20,12 @@ export function ShipmentEditModal({
   onSaved: () => void;
 }) {
   const { pushToast } = useToast();
+  const [origin, setOrigin] = useState("");
+  const [destination, setDestination] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [senderPhone, setSenderPhone] = useState("");
+  const [senderEmail, setSenderEmail] = useState("");
+  const [senderAddress, setSenderAddress] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
@@ -38,6 +44,12 @@ export function ShipmentEditModal({
 
   useEffect(() => {
     if (!shipment) return;
+    setOrigin(shipment.origin || "");
+    setDestination(shipment.destination || "");
+    setSenderName(shipment.senderName || "");
+    setSenderPhone(shipment.senderPhone || "");
+    setSenderEmail(shipment.senderEmail || "");
+    setSenderAddress(shipment.senderAddress || shipment.origin || "");
     setRecipientName(shipment.recipientName || shipment.recipient || "");
     setRecipientPhone(shipment.recipientPhone || "");
     setRecipientEmail(shipment.recipientEmail || "");
@@ -61,6 +73,12 @@ export function ShipmentEditModal({
     const res = await apiFetch(`/api/admin/shipments/${encodeURIComponent(shipment.trackingNumber)}`, {
       method: "PATCH",
       body: JSON.stringify({
+        origin: origin.trim() || undefined,
+        destination: destination.trim() || undefined,
+        senderName: senderName.trim() || null,
+        senderPhone: senderPhone.trim() || null,
+        senderEmail: senderEmail.trim() || null,
+        senderAddress: senderAddress.trim() || null,
         recipientName: recipientName.trim() || null,
         recipientPhone: recipientPhone.trim() || null,
         recipientEmail: recipientEmail.trim() || null,
@@ -145,6 +163,42 @@ export function ShipmentEditModal({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Origin
+            </label>
+            <Input value={origin} onChange={(e) => setOrigin(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Destination
+            </label>
+            <Input value={destination} onChange={(e) => setDestination(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Sender name
+            </label>
+            <Input value={senderName} onChange={(e) => setSenderName(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Sender email
+            </label>
+            <Input type="email" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Sender phone
+            </label>
+            <Input value={senderPhone} onChange={(e) => setSenderPhone(e.target.value)} />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
+              Sender address
+            </label>
+            <Input value={senderAddress} onChange={(e) => setSenderAddress(e.target.value)} />
+          </div>
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
               Recipient name

@@ -25,11 +25,17 @@ export default function ServicesPage() {
 
       <PublicSection tone="white" className="pt-0 md:pt-0">
         <div className="grid gap-4 lg:grid-cols-2">
-          {PUBLIC_SERVICES.map(({ id, icon: Icon, label, description, image }) => (
+          {PUBLIC_SERVICES.map(({ id, icon: Icon, label, description, image, imageClassName }) => (
             <Card key={id} id={id} className="scroll-mt-28 overflow-hidden p-0">
               <div className="grid md:grid-cols-[0.9fr_1.1fr]">
-                <div className="relative min-h-[160px] bg-slate-100">
-                  <Image src={image} alt="" fill className="object-cover" sizes="(max-width: 768px) 100vw, 40vw" />
+                <div className="relative aspect-[16/10] bg-slate-100 md:aspect-auto md:min-h-[190px]">
+                  <Image
+                    src={image}
+                    alt=""
+                    fill
+                    className={`object-cover ${imageClassName ?? "object-center"}`}
+                    sizes="(max-width: 768px) 100vw, 40vw"
+                  />
                 </div>
                 <div className="space-y-3 p-5">
                   <div className="inline-flex rounded-input bg-brand-yellow/25 p-2 text-brand-navy">
