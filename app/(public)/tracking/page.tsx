@@ -4,33 +4,18 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
-import { LiveMap } from "@/components/maps";
+import { LiveMap, MapErrorBoundary, MapLayersControl, useMapLayerPrefs } from "@/components/maps";
 import { RecipientActionsPanel } from "@/components/recipient/recipient-actions-panel";
+import { ShipmentDetailsDialog } from "@/components/public/shipment-details-dialog";
 import { buildTrackingGeo } from "@/lib/maps/tracking-geo";
+import type { TrackingShipmentDto } from "@/lib/maps/serialize-tracking";
+import { useTrackPolling } from "@/lib/hooks/use-track-polling";
 import { AlertCircle, Loader2, MapPin, Package, Search } from "lucide-react";
 import { useQuery } from "react-query";
 import { BRAND } from "@/lib/brand";
 import { apiFetch } from "@/lib/client-api";
 
-type TrackingShipment = {
-  trackingNumber: string;
-  status: string;
-  origin?: string;
-  destination?: string;
-  createdAt?: string | null;
-  eta?: string | null;
-  currentLocation?: string | null;
-  recipientToken?: string | null;
-  demonstration?: boolean;
-  events?: Array<{
-    description: string;
-    location?: string | null;
-    occurredAt: string;
-    status?: string | null;
-    lat?: number | null;
-    lng?: number | null;
-  }>;
-};
+type TrackingShipment = TrackingShipmentDto;
 
 function statusBadgeTone(status: string): "default" | "success" | "warning" | "danger" {
   const s = status.toUpperCase();
@@ -86,6 +71,19 @@ function TrackingContent() {
     enabled: queryEnabled,
     retry: 1
   });
+
+  const {
+    mapType,
+    setMapType,
+    satelliteLabels,
+    setSatelliteLabels,
+    showPorts,
+    setShowPorts,
+    layersOpen,
+    setLayersOpen
+  } = useMapLayerPrefs(false);
+
+  const { lastFetchedAt } = useTrackPolling(queryEnabled, () => query.refetch(), 8000);
 
   const primary = query.data?.shipments[0];
   const mapGeo = useMemo(
@@ -239,22 +237,56 @@ function TrackingContent() {
             </Card>
 
             <div className="space-y-4">
+              <ShipmentDetailsDialog shipment={primary} />
+
               <Card className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-brand-navy">Route map</p>
+                  <div>
+                    <p className="font-semibold text-brand-navy">Route map</p>
+                    {lastFetchedAt ? (
+                      <p className="text-[11px] text-slate-500">
+                        Live · updated {new Date(lastFetchedAt).toLocaleTimeString()}
+                      </p>
+                    ) : null}
+                  </div>
                   {primary.demonstration ? (
                     <Badge tone="warning">Demonstration coordinates</Badge>
                   ) : null}
                 </div>
                 <p className="ns-meta">
-                  Pins and route lines use recorded event coordinates only — not simulated live GPS movement.
+                  Routes use recorded checkpoints and geocoded addresses — ground lanes snap to roads via OSRM.
                 </p>
-                <LiveMap
-                  className="h-72"
-                  points={mapGeo.points}
-                  route={mapGeo.route}
-                  emptyMessage="No map coordinates are available for this shipment yet. Timeline details above remain authoritative."
-                />
+                <div className="relative">
+                  <MapErrorBoundary resetKey={`${mapType}-${satelliteLabels}`}>
+                    <LiveMap
+                      className="h-72"
+                      points={mapGeo.points}
+                      route={mapGeo.route}
+                      basemap={mapType}
+                      satelliteLabels={satelliteLabels}
+                      showPorts={showPorts}
+                      serviceType={primary.serviceType}
+                      originAddress={primary.origin}
+                      destinationAddress={primary.destination}
+                      currentAddress={primary.currentLocation}
+                      trackingNumber={primary.trackingNumber}
+                      itemName={primary.itemName || primary.commodity}
+                      status={primary.status}
+                      alertMessage={primary.alertMessage}
+                      emptyMessage="No map coordinates are available for this shipment yet. Timeline details above remain authoritative."
+                    />
+                  </MapErrorBoundary>
+                  <MapLayersControl
+                    mapType={mapType}
+                    onMapTypeChange={setMapType}
+                    satelliteLabels={satelliteLabels}
+                    onSatelliteLabelsChange={setSatelliteLabels}
+                    showPorts={showPorts}
+                    onShowPortsChange={setShowPorts}
+                    layersOpen={layersOpen}
+                    onLayersOpenChange={setLayersOpen}
+                  />
+                </div>
               </Card>
               <RecipientActionsPanel
                 token={recipientToken || primary.recipientToken}

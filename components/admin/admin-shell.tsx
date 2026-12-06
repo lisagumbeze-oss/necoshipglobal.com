@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { DemoDataBanner } from "@/components/dashboard/demo-banner";
 import { ADMIN_DEMO_NOTICE } from "@/lib/demo/admin-fixtures";
-import { SearchField } from "@/components/design-system/ui";
+import { Input, SearchField } from "@/components/design-system/ui";
+import { NotificationPanel } from "@/components/admin/notification-panel";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { hasPermission, type Permission } from "@/lib/rbac";
-import { Bell, Shield } from "lucide-react";
+import { Search, Shield, X } from "lucide-react";
 import {
   AccountMenu,
   ShellBottomNav,
@@ -36,6 +39,10 @@ const adminNavCatalog: AdminNavGroup[] = [
     items: [
       { label: "Admin overview", href: "/admin/dashboard", exact: true, permission: "reporting.view" },
       { label: "Live operations map", href: "/admin/live-operations", permission: "shipments.view" },
+      { label: "3D network globe", href: "/admin/globe", permission: "shipments.view" },
+      { label: "Cost calculator", href: "/admin/calculator", permission: "pricing.view" },
+      { label: "Ops assistant", href: "/admin/chat", permission: "shipments.view" },
+      { label: "Mobile companion", href: "/admin/mobile", permission: "admin.access" },
       { label: "Reports & analytics", href: "/admin/reports", permission: "reporting.view" }
     ]
   },
@@ -134,9 +141,24 @@ export function AdminShell({
   children: React.ReactNode;
   previewMode?: boolean;
 }) {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandQuery, setCommandQuery] = useState("");
   const { data: session } = useSession();
   const staffRole = session?.user?.staffRole ?? null;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((v) => !v);
+      }
+      if (e.key === "Escape") setCommandOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const groups = useMemo(() => filterAdminNav(staffRole), [staffRole]);
 
@@ -179,15 +201,15 @@ export function AdminShell({
           actions={
             <>
               <div className="relative hidden min-w-[14rem] flex-1 md:block lg:max-w-sm">
-                <SearchField aria-label="Admin global search" placeholder="Tracking, customer, ticket, staff…" />
+                <SearchField
+                  aria-label="Admin global search"
+                  placeholder="Search (⌘K) — tracking, pages…"
+                  onFocus={() => setCommandOpen(true)}
+                  readOnly
+                />
               </div>
-              <Link
-                href={"/admin/notifications" as never}
-                className="focus-ring inline-flex h-touch w-touch items-center justify-center rounded-input border border-ns-border text-slate-600 hover:bg-brand-surface-muted"
-                aria-label="System notifications"
-              >
-                <Bell size={16} aria-hidden />
-              </Link>
+              <ThemeToggle />
+              <NotificationPanel />
               <AccountMenu
                 label={session?.user?.name || session?.user?.email || "Staff"}
                 description={staffRole ? String(staffRole) : "Administrator"}
@@ -219,6 +241,68 @@ export function AdminShell({
           {children}
         </ShellContent>
       </div>
+
+      {commandOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/50 p-4 pt-20"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Quick command search"
+          onClick={() => setCommandOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-card border border-ns-border bg-white p-4 shadow-overlay"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2 border-b border-ns-border pb-3">
+              <Search size={16} className="text-slate-400" />
+              <Input
+                autoFocus
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                placeholder="Type a tracking number or admin section…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && commandQuery.trim()) {
+                    setCommandOpen(false);
+                    router.push(`/admin/shipments/${encodeURIComponent(commandQuery.trim())}` as never);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setCommandOpen(false)}
+                className="rounded-input p-1 text-slate-500 hover:bg-slate-100"
+                aria-label="Close quick search"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="mt-3 max-h-64 space-y-1 overflow-y-auto text-sm">
+              {groups
+                .flatMap((g) => g.items)
+                .filter((item) =>
+                  !commandQuery.trim() ||
+                  item.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
+                )
+                .slice(0, 8)
+                .map((item) => (
+                  <button
+                    key={item.href}
+                    type="button"
+                    onClick={() => {
+                      setCommandOpen(false);
+                      router.push(item.href as never);
+                    }}
+                    className="flex w-full items-center justify-between rounded-input px-3 py-2 text-left text-brand-navy hover:bg-slate-100"
+                  >
+                    <span>{item.label}</span>
+                    <span className="font-mono text-xs text-slate-400">{item.href}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </ShellFrame>
   );
 }

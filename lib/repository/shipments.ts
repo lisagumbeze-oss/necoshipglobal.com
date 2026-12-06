@@ -24,6 +24,13 @@ import { storeObject } from "@/lib/services/storage";
 import { publishEvent, trackingChannel, adminOpsChannel } from "@/lib/services/realtime";
 import { sendEmail } from "@/lib/services/email";
 import { sendSms } from "@/lib/services/sms";
+import { geocodeAddress } from "@/lib/services/geocode";
+import {
+  buildContexts,
+  detectShipmentChanges,
+  dispatchShipmentEmailContexts,
+  toShipmentEmailData
+} from "@/lib/services/shipment-notifications";
 import type { ServiceType } from "@prisma/client";
 
 export async function listShipments(filter?: { userId?: string; status?: string; q?: string }) {
@@ -513,11 +520,17 @@ export async function bookShipment(input: {
 
   const notifyEmail = input.recipientEmail ?? input.guestEmail;
   if (notifyEmail) {
-    await sendEmail({
-      to: notifyEmail,
-      subject: `Your NecoShip shipment ${trackingNumber}`,
-      html: `<p>Your shipment is booked. Track it at /tracking?id=${trackingNumber} or manage delivery at /recipient/${recipientToken}</p>`
-    });
+    await dispatchShipmentEmailContexts([
+      {
+        shipment: toShipmentEmailData({
+          ...shipment,
+          origin: input.origin,
+          destination: input.destination,
+          recipientEmail: notifyEmail
+        }),
+        kind: "created"
+      }
+    ]);
   }
   if (input.recipientPhone) {
     await sendSms({
@@ -657,4 +670,195 @@ export async function createReturnShipment(parentTrackingNumber: string, userId?
     }
     return { ...shipment, isReturn: true, parentShipmentId: parent.id };
   });
+}
+
+export type AdminShipmentPatch = {
+  status?: string;
+  progress?: number;
+  eta?: string | null;
+  currentLocation?: string | null;
+  recipientName?: string | null;
+  recipientPhone?: string | null;
+  recipientEmail?: string | null;
+  deliveryInstructions?: string | null;
+  carrier?: string | null;
+  serviceType?: string;
+  weightKg?: number | null;
+  lengthCm?: number | null;
+  widthCm?: number | null;
+  heightCm?: number | null;
+  amountCents?: number | null;
+  currency?: string;
+  itemName?: string | null;
+  commodity?: string | null;
+  eventMessage?: string;
+  eventLocation?: string | null;
+};
+
+export async function updateAdminShipment(trackingNumber: string, patch: AdminShipmentPatch) {
+  const existing = await getShipmentByTracking(trackingNumber);
+  if (!existing) return null;
+
+  const before = existing as unknown as Record<string, unknown>;
+  const now = new Date().toISOString();
+
+  let eventCoords: [number, number] | null = null;
+  const locForGeocode = patch.eventLocation?.trim() || patch.currentLocation?.trim();
+  if (locForGeocode) {
+    eventCoords = await geocodeAddress(locForGeocode).catch(() => null);
+  }
+
+  let updatedRow: Record<string, unknown> = { ...before, ...patch, updatedAt: now };
+
+  if (isDatabaseConfigured()) {
+    try {
+      const updated = await prisma.shipment.update({
+        where: { id: existing.id },
+        data: {
+          status: patch.status ? (patch.status as never) : undefined,
+          progress: patch.progress !== undefined ? patch.progress : undefined,
+          eta: patch.eta !== undefined ? (patch.eta ? new Date(patch.eta) : null) : undefined,
+          currentLocation: patch.currentLocation !== undefined ? patch.currentLocation : undefined,
+          recipientName: patch.recipientName !== undefined ? patch.recipientName : undefined,
+          recipientPhone: patch.recipientPhone !== undefined ? patch.recipientPhone : undefined,
+          recipientEmail: patch.recipientEmail !== undefined ? patch.recipientEmail : undefined,
+          deliveryInstructions:
+            patch.deliveryInstructions !== undefined ? patch.deliveryInstructions : undefined,
+          carrier: patch.carrier !== undefined ? patch.carrier : undefined,
+          serviceType: patch.serviceType ? (patch.serviceType as never) : undefined,
+          weightKg: patch.weightKg !== undefined ? patch.weightKg : undefined,
+          lengthCm: patch.lengthCm !== undefined ? patch.lengthCm : undefined,
+          widthCm: patch.widthCm !== undefined ? patch.widthCm : undefined,
+          heightCm: patch.heightCm !== undefined ? patch.heightCm : undefined,
+          amountCents: patch.amountCents !== undefined ? patch.amountCents : undefined,
+          currency: patch.currency !== undefined ? patch.currency : undefined,
+          itemName: patch.itemName !== undefined ? patch.itemName : undefined,
+          commodity: patch.commodity !== undefined ? patch.commodity : undefined,
+          deliveredAt: patch.status === "DELIVERED" ? new Date() : undefined,
+          pickedUpAt: patch.status === "PICKED_UP" ? new Date() : undefined
+        }
+      });
+
+      if (patch.eventMessage?.trim() || patch.status || patch.currentLocation) {
+        await prisma.trackingEvent.create({
+          data: {
+            shipmentId: existing.id,
+            status: (patch.status ?? existing.status) as never,
+            code: patch.status ?? "ADMIN_UPDATE",
+            description:
+              patch.eventMessage?.trim() ||
+              (patch.status ? `Status updated to ${patch.status.replaceAll("_", " ")}` : "Shipment details updated"),
+            location: locForGeocode || null,
+            lat: eventCoords?.[0] ?? null,
+            lng: eventCoords?.[1] ?? null
+          }
+        });
+      }
+
+      updatedRow = {
+        ...before,
+        ...updated,
+        origin: before.origin,
+        destination: before.destination
+      };
+    } catch (error) {
+      if (mustUseDatabase()) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new DatabaseUnavailableError(`updateAdminShipment failed: ${detail}`);
+      }
+    }
+  } else if (mustUseDatabase()) {
+    throw new DatabaseUnavailableError("DATABASE_URL is required");
+  }
+
+  if (allowMemoryStore()) {
+    const mem = memoryStore.shipments.find((s) => s.id === existing.id);
+    if (mem) {
+      if (patch.status !== undefined) mem.status = patch.status;
+      if (patch.progress !== undefined) mem.progress = patch.progress;
+      if (patch.eta !== undefined) mem.eta = patch.eta;
+      if (patch.currentLocation !== undefined) mem.currentLocation = patch.currentLocation;
+      if (patch.recipientName !== undefined) mem.recipientName = patch.recipientName;
+      if (patch.recipientPhone !== undefined) mem.recipientPhone = patch.recipientPhone;
+      if (patch.recipientEmail !== undefined) mem.recipientEmail = patch.recipientEmail;
+      if (patch.deliveryInstructions !== undefined) mem.deliveryInstructions = patch.deliveryInstructions;
+      if (patch.carrier !== undefined) mem.carrier = patch.carrier;
+      if (patch.serviceType !== undefined) mem.serviceType = patch.serviceType;
+      if (patch.weightKg !== undefined) mem.weightKg = patch.weightKg;
+      if (patch.lengthCm !== undefined) mem.lengthCm = patch.lengthCm;
+      if (patch.widthCm !== undefined) mem.widthCm = patch.widthCm;
+      if (patch.heightCm !== undefined) mem.heightCm = patch.heightCm;
+      if (patch.amountCents !== undefined) mem.amountCents = patch.amountCents;
+      if (patch.currency !== undefined) mem.currency = patch.currency;
+      if (patch.itemName !== undefined) mem.itemName = patch.itemName;
+      if (patch.commodity !== undefined) mem.commodity = patch.commodity;
+      if (patch.status === "DELIVERED") mem.deliveredAt = now;
+      if (patch.status === "PICKED_UP") mem.pickedUpAt = now;
+      mem.updatedAt = now;
+
+      if (patch.eventMessage?.trim() || patch.status || patch.currentLocation) {
+        memoryStore.events.push({
+          id: `evt_${Date.now()}`,
+          shipmentId: mem.id,
+          status: patch.status ?? mem.status,
+          code: patch.status ?? "ADMIN_UPDATE",
+          description:
+            patch.eventMessage?.trim() ||
+            (patch.status ? `Status updated to ${patch.status.replaceAll("_", " ")}` : "Shipment updated"),
+          location: locForGeocode ?? null,
+          lat: eventCoords?.[0] ?? null,
+          lng: eventCoords?.[1] ?? null,
+          occurredAt: now
+        });
+      }
+      updatedRow = mem as unknown as Record<string, unknown>;
+    }
+  }
+
+  const changes = detectShipmentChanges(before, updatedRow, patch, patch.eventMessage);
+  const contexts = buildContexts(
+    toShipmentEmailData(updatedRow),
+    changes,
+    patch.eventMessage,
+    locForGeocode ?? null
+  );
+  if (contexts.length > 0) {
+    await dispatchShipmentEmailContexts(contexts);
+  }
+
+  await publishEvent(trackingChannel(existing.trackingNumber), "status", {
+    trackingNumber: existing.trackingNumber,
+    status: updatedRow.status
+  });
+  await publishEvent(adminOpsChannel(), "shipment.updated", {
+    trackingNumber: existing.trackingNumber,
+    status: updatedRow.status
+  });
+
+  return updatedRow;
+}
+
+export async function deleteAdminShipment(trackingNumber: string): Promise<boolean> {
+  const existing = await getShipmentByTracking(trackingNumber);
+  if (!existing) return false;
+
+  if (isDatabaseConfigured()) {
+    try {
+      await prisma.shipment.delete({ where: { id: existing.id } });
+    } catch (error) {
+      if (mustUseDatabase()) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new DatabaseUnavailableError(`deleteAdminShipment failed: ${detail}`);
+      }
+    }
+  } else if (mustUseDatabase()) {
+    throw new DatabaseUnavailableError("DATABASE_URL is required");
+  }
+
+  if (allowMemoryStore()) {
+    memoryStore.shipments = memoryStore.shipments.filter((s) => s.id !== existing.id);
+    memoryStore.events = memoryStore.events.filter((e) => e.shipmentId !== existing.id);
+  }
+
+  return true;
 }

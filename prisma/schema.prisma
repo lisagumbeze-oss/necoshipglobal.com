@@ -39,6 +39,7 @@ enum ShipmentStatus {
   PICKED_UP
   IN_TRANSIT
   CUSTOMS_HOLD
+  ON_HOLD
   OUT_FOR_DELIVERY
   DELIVERED
   EXCEPTION
@@ -317,6 +318,9 @@ model Shipment {
   heightCm           Float?
   declaredValueCents Int?
   commodity          String?
+  itemName           String?
+  currentLocation    String?
+  progress           Int            @default(0)
   hsCode             String?
   incoterms          String?
   insuranceCents     Int?
@@ -764,6 +768,19 @@ model SystemLog {
   message   String
   meta      Json?
   createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model ContactMessage {
+  id             String   @id @default(cuid())
+  name           String
+  email          String
+  company        String?
+  issueType      String?
+  trackingNumber String?
+  message        String
+  createdAt      DateTime @default(now())
 
   @@index([createdAt])
 }

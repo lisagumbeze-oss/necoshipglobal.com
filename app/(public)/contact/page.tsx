@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
+import { apiFetch } from "@/lib/client-api";
 import { Mail } from "lucide-react";
 
 function ContactContent() {
@@ -14,17 +15,21 @@ function ContactContent() {
     topicParam === "corporate" ? "Corporate shipping / sales" : "Tracking / delivery"
   );
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmationNote, setConfirmationNote] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [company, setCompany] = useState("");
   const [tracking, setTracking] = useState("");
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
     if (topicParam === "corporate") setIssueType("Corporate shipping / sales");
   }, [topicParam]);
 
-  const onSubmit = (e: React.FormEvent) => {
+  const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!name.trim() || !email.trim() || !message.trim()) {
@@ -35,22 +40,36 @@ function ContactContent() {
       setError("Enter a valid email address.");
       return;
     }
-    try {
-      window.sessionStorage.setItem(
-        "neco_demo_contact_request",
-        JSON.stringify({
-          name,
-          email,
-          tracking,
-          issueType,
-          message,
-          createdAt: new Date().toISOString(),
-          demo: true
-        })
-      );
-    } catch {
-      /* ignore */
+
+    setSubmitting(true);
+    const res = await apiFetch<{
+      ok: boolean;
+      id: string;
+      customerConfirmationSent?: boolean;
+    }>("/api/contact", {
+      method: "POST",
+      body: JSON.stringify({
+        name: name.trim(),
+        email: email.trim(),
+        company: company.trim() || null,
+        issueType,
+        trackingNumber: tracking.trim() || null,
+        message: message.trim(),
+        website
+      })
+    });
+    setSubmitting(false);
+
+    if (!res.ok) {
+      setError(res.error || "Could not send message. Please try again.");
+      return;
     }
+
+    setConfirmationNote(
+      res.data.customerConfirmationSent
+        ? "We have logged your message and sent a confirmation email."
+        : "Your inquiry has been saved and routed to our operations desk."
+    );
     setSubmitted(true);
   };
 
@@ -59,17 +78,22 @@ function ContactContent() {
       <main className="bg-brand-surface">
         <div className="ns-container max-w-ns-md py-10 md:py-14">
           <Card className="space-y-4">
-            <h1 className="font-display text-3xl font-bold text-brand-navy">Message saved locally</h1>
+            <h1 className="font-display text-3xl font-bold text-brand-navy">Message received</h1>
             <p className="text-sm text-slate-600">
-              This demonstration form stores your request in the browser only. It does not send email or create a live
-              support ticket yet. For immediate help, email{" "}
+              {confirmationNote} For urgent matters, email{" "}
               <a className="font-semibold text-brand-navy hover:underline" href={`mailto:${BRAND.supportEmail}`}>
                 {BRAND.supportEmail}
               </a>
               .
             </p>
             <div className="flex flex-wrap gap-3">
-              <Button type="button" onClick={() => setSubmitted(false)}>
+              <Button
+                type="button"
+                onClick={() => {
+                  setSubmitted(false);
+                  setMessage("");
+                }}
+              >
                 Send another message
               </Button>
               <ButtonLink href="/support" variant="secondary">Customer support</ButtonLink>
@@ -96,6 +120,16 @@ function ContactContent() {
           <Card>
             <form className="space-y-4" onSubmit={onSubmit}>
               <h2 className="font-semibold text-brand-navy">Contact form</h2>
+              {/* Honeypot field for bots */}
+              <input
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
                 <Input
@@ -107,7 +141,12 @@ function ContactContent() {
                   required
                 />
                 <Input
-                  className="sm:col-span-2"
+                  placeholder="Company (optional)"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  autoComplete="organization"
+                />
+                <Input
                   placeholder="Tracking number (optional)"
                   value={tracking}
                   onChange={(e) => setTracking(e.target.value)}
@@ -136,11 +175,9 @@ function ContactContent() {
                 />
               </div>
               {error ? <p className="text-sm text-red-700">{error}</p> : null}
-              <p className="text-xs text-slate-500">
-                Demonstration form — messages are stored locally in this browser and are not transmitted as live support
-                tickets.
-              </p>
-              <Button type="submit">Submit message</Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting ? "Sending…" : "Submit message"}
+              </Button>
             </form>
           </Card>
 

@@ -16,6 +16,7 @@ export default function ServicesPage() {
           actions={
             <>
               <ButtonLink href="/quote">Get a Quote</ButtonLink>
+              <ButtonLink href="/solutions" variant="secondary">Explore solutions</ButtonLink>
               <ButtonLink href="/contact?topic=corporate" variant="secondary">Contact sales</ButtonLink>
             </>
           }

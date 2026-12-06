@@ -2,16 +2,26 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
+import { Badge, Card, Input, ButtonLink } from "@/components/design-system/ui";
+import { LiveMap, MapErrorBoundary, MapLayersControl, useMapLayerPrefs } from "@/components/maps";
 import { BRAND } from "@/lib/brand";
 import { locationPins, type LocationPin } from "@/lib/locations-data";
-import { MapPin } from "lucide-react";
 
 type ServiceFilter = "All" | LocationPin["serviceTypes"][number];
 
 export default function LocationsPage() {
   const [service, setService] = useState<ServiceFilter>("All");
   const [query, setQuery] = useState("");
+  const {
+    mapType,
+    setMapType,
+    satelliteLabels,
+    setSatelliteLabels,
+    showPorts,
+    setShowPorts,
+    layersOpen,
+    setLayersOpen
+  } = useMapLayerPrefs(true);
 
   const filtered = useMemo(() => {
     return locationPins.filter((loc) => {
@@ -57,12 +67,39 @@ export default function LocationsPage() {
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <Card className="flex min-h-[280px] flex-col items-center justify-center gap-3 bg-slate-100 text-center text-slate-600">
-            <MapPin size={22} aria-hidden />
-            <p className="max-w-sm text-sm">
-              Location map placeholder — {filtered.length} demonstration location(s) match the current filters.
-            </p>
-            <ButtonLink href="/quote">Get a Quote for your lane</ButtonLink>
+          <Card className="space-y-3 p-4">
+            <div className="relative">
+              <MapErrorBoundary resetKey={`${mapType}-${satelliteLabels}`}>
+                <LiveMap
+                  className="h-[360px]"
+                  points={filtered.map((loc) => ({
+                    id: loc.id,
+                    lat: loc.lat,
+                    lng: loc.lng,
+                    label: `${loc.city}, ${loc.country} — ${loc.address}`,
+                    kind: "hub"
+                  }))}
+                  basemap={mapType}
+                  satelliteLabels={satelliteLabels}
+                  showPorts={showPorts}
+                  emptyMessage="No gateway hubs match the current filters."
+                />
+              </MapErrorBoundary>
+              <MapLayersControl
+                mapType={mapType}
+                onMapTypeChange={setMapType}
+                satelliteLabels={satelliteLabels}
+                onSatelliteLabelsChange={setSatelliteLabels}
+                showPorts={showPorts}
+                onShowPortsChange={setShowPorts}
+                layersOpen={layersOpen}
+                onLayersOpenChange={setLayersOpen}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <span>{filtered.length} gateway location(s) plotted</span>
+              <ButtonLink href="/quote" variant="secondary">Get a Quote for your lane</ButtonLink>
+            </div>
           </Card>
 
           <div className="space-y-3">

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { jsonError, jsonOk, requirePermission } from "@/lib/api";
 import { titleStatus } from "@/lib/query-api";
 import { ensureGlobalDemoData } from "@/lib/repository/ensure-demo";
-import { bookShipment } from "@/lib/repository/shipments";
+import { bookShipment, listShipments } from "@/lib/repository/shipments";
 import { findUserByEmail, findUserById } from "@/lib/repository/users";
 import { writeAuditLog } from "@/lib/services/audit";
 import { memoryStore } from "@/lib/repository/memory-store";
@@ -23,28 +23,58 @@ export async function GET(request: Request) {
     searchParams.get("exceptionOnly") === "true" || searchParams.get("exceptionOnly") === "1";
   const customsStatus = (searchParams.get("customsStatus") ?? "").toLowerCase();
 
-  let rows = memoryStore.shipments.map((s) => {
+  const rawRows = await listShipments();
+
+  let rows = rawRows.map((raw) => {
+    const s = raw as unknown as Record<string, unknown>;
+    const originAddr = s.originAddress as { city?: string; country?: string } | null | undefined;
+    const destAddr = s.destinationAddress as { city?: string; country?: string } | null | undefined;
+    const origin =
+      (s.origin as string | undefined) ||
+      [originAddr?.city, originAddr?.country].filter(Boolean).join(", ") ||
+      "—";
+    const destination =
+      (s.destination as string | undefined) ||
+      [destAddr?.city, destAddr?.country].filter(Boolean).join(", ") ||
+      "—";
+
     const customs = memoryStore.customs.find(
-      (c) =>
-        String(c.shipmentId ?? "") === s.id ||
-        String(c.trackingNumber ?? "") === s.trackingNumber
+      (c) => String(c.shipmentId ?? "") === String(s.id) || String(c.trackingNumber ?? "") === String(s.trackingNumber)
     );
+    const statusCode = String(s.status ?? "BOOKED");
+
     return {
-      id: s.trackingNumber,
-      origin: s.origin,
-      destination: s.destination,
-      service: titleStatus(s.serviceType),
-      status: titleStatus(s.status),
-      eta: s.eta ? new Date(s.eta).toLocaleDateString() : "—",
-      weightKg: s.weightKg ?? 0,
-      costUsd: (s.amountCents ?? 0) / 100,
-      updatedAt: s.updatedAt,
-      recipient: s.recipientName ?? "",
-      customer: s.recipientName ?? "—",
-      carrier: s.carrier ?? "NecoShip",
-      exceptionFlag: ["EXCEPTION", "CUSTOMS_HOLD"].includes(s.status),
-      originCountry: s.origin.split(",").pop()?.trim() ?? "",
-      destinationCountry: s.destination.split(",").pop()?.trim() ?? "",
+      id: String(s.trackingNumber ?? ""),
+      trackingNumber: String(s.trackingNumber ?? ""),
+      origin,
+      destination,
+      service: titleStatus(String(s.serviceType ?? "EXPRESS_AIR")),
+      serviceType: String(s.serviceType ?? "EXPRESS_AIR"),
+      status: titleStatus(statusCode),
+      statusCode,
+      progress: typeof s.progress === "number" ? s.progress : 0,
+      eta: s.eta ? new Date(String(s.eta)).toISOString().slice(0, 10) : "",
+      weightKg: Number(s.weightKg ?? 0),
+      lengthCm: typeof s.lengthCm === "number" ? s.lengthCm : null,
+      widthCm: typeof s.widthCm === "number" ? s.widthCm : null,
+      heightCm: typeof s.heightCm === "number" ? s.heightCm : null,
+      amountCents: Number(s.amountCents ?? 0),
+      costUsd: Number(s.amountCents ?? 0) / 100,
+      currency: String(s.currency ?? "USD"),
+      updatedAt: String(s.updatedAt ?? new Date().toISOString()),
+      createdAt: String(s.createdAt ?? new Date().toISOString()),
+      recipient: String(s.recipientName ?? ""),
+      recipientPhone: (s.recipientPhone as string | null | undefined) ?? "",
+      recipientEmail: (s.recipientEmail as string | null | undefined) ?? (s.guestEmail as string | null | undefined) ?? "",
+      deliveryInstructions: (s.deliveryInstructions as string | null | undefined) ?? "",
+      currentLocation: (s.currentLocation as string | null | undefined) ?? "",
+      itemName: (s.itemName as string | null | undefined) ?? (s.commodity as string | null | undefined) ?? "",
+      commodity: (s.commodity as string | null | undefined) ?? "",
+      customer: String(s.recipientName ?? "—"),
+      carrier: String(s.carrier ?? "NecoShip"),
+      exceptionFlag: ["EXCEPTION", "CUSTOMS_HOLD", "ON_HOLD"].includes(statusCode),
+      originCountry: origin.split(",").pop()?.trim() ?? "",
+      destinationCountry: destination.split(",").pop()?.trim() ?? "",
       customsStatus: customs ? titleStatus(String(customs.status ?? "UNDER_REVIEW")) : "Not Applicable"
     };
   });
@@ -54,7 +84,7 @@ export async function GET(request: Request) {
       `${s.id} ${s.customer} ${s.carrier} ${s.origin} ${s.destination} ${s.recipient}`.toLowerCase().includes(q)
     );
   }
-  if (status) rows = rows.filter((s) => s.status.toLowerCase().includes(status));
+  if (status) rows = rows.filter((s) => s.status.toLowerCase().includes(status) || s.statusCode.toLowerCase().includes(status));
   if (customer) rows = rows.filter((s) => s.customer.toLowerCase().includes(customer));
   if (carrier) rows = rows.filter((s) => s.carrier.toLowerCase().includes(carrier));
   if (originCountry) rows = rows.filter((s) => s.originCountry.toLowerCase().includes(originCountry));
@@ -82,11 +112,12 @@ const bookSchema = z.object({
   heightCm: z.number().positive().optional(),
   declaredValueCents: z.number().int().nonnegative().optional(),
   commodity: z.string().optional(),
+  itemName: z.string().optional(),
   hsCode: z.string().optional(),
   incoterms: z.string().optional(),
   serviceType: z.string().optional(),
   carrier: z.string().optional(),
-  amountCents: z.number().int().positive(),
+  amountCents: z.number().int().nonnegative(),
   currency: z.string().optional(),
   promoCode: z.string().optional(),
   insuranceCents: z.number().int().nonnegative().optional(),
@@ -98,8 +129,6 @@ const bookSchema = z.object({
   schedulePickupWindow: z
     .object({ start: z.string(), end: z.string() })
     .optional()
-}).refine((v) => Boolean(v.customerUserId || v.customerEmail), {
-  message: "customerUserId or customerEmail is required"
 });
 
 export async function POST(request: Request) {
@@ -112,9 +141,9 @@ export async function POST(request: Request) {
 
   const customer = parsed.data.customerUserId
     ? await findUserById(parsed.data.customerUserId)
-    : await findUserByEmail(parsed.data.customerEmail!);
-
-  if (!customer) return jsonError("Customer not found", 404);
+    : parsed.data.customerEmail
+      ? await findUserByEmail(parsed.data.customerEmail)
+      : null;
 
   let amountCents = parsed.data.amountCents;
   if (parsed.data.promoCode) {
@@ -129,8 +158,11 @@ export async function POST(request: Request) {
 
   const shipment = await bookShipment({
     ...parsed.data,
+    commodity: parsed.data.commodity ?? parsed.data.itemName,
+    recipientEmail: parsed.data.recipientEmail ?? parsed.data.customerEmail,
+    guestEmail: parsed.data.customerEmail ?? parsed.data.recipientEmail,
     amountCents,
-    userId: customer.id
+    userId: customer?.id ?? session.user.id
   });
 
   await writeAuditLog({
@@ -140,7 +172,7 @@ export async function POST(request: Request) {
     entityId: shipment.id,
     meta: {
       trackingNumber: shipment.trackingNumber,
-      customerUserId: customer.id,
+      customerUserId: customer?.id ?? session.user.id,
       amountCents
     }
   });

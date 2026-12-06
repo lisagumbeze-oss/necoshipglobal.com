@@ -150,6 +150,12 @@ export const ADMIN_ROUTE_PERMISSIONS: Record<string, Partial<Record<string, Perm
   "/api/admin/customers": { GET: "customers.view" },
   "/api/admin/customers/[customerId]": { GET: "customers.view" },
   "/api/admin/shipments": { GET: "shipments.view", POST: "shipments.create" },
+  "/api/admin/shipments/[trackingId]": {
+    GET: "shipments.view",
+    PATCH: "shipments.manage",
+    DELETE: "shipments.manage"
+  },
+  "/api/admin/notifications/preview": { GET: "admin.access", POST: "admin.access" },
   "/api/admin/exceptions": { GET: "shipments.view" },
   "/api/admin/pickups": { GET: "dispatch.view", PATCH: "dispatch.assign" },
   "/api/admin/manifests": { GET: "dispatch.view", POST: "dispatch.assign" },

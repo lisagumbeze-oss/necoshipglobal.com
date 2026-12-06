@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { LiveChatWidget } from "@/components/public/live-chat-widget";
+import { FloatingActions } from "@/components/public/floating-actions";
 import { CookieConsent } from "@/components/public/cookie-consent";
 import { SiteHeader } from "@/components/public/site-header";
 
@@ -19,9 +20,10 @@ const footerColumns = [
     title: "Services",
     links: [
       { href: "/services", label: "All services" },
+      { href: "/solutions", label: "Freight solutions" },
+      { href: "/coverage", label: "Network coverage" },
       { href: "/quote", label: "Get a Quote" },
-      { href: "/tracking", label: "Track Shipment" },
-      { href: "/contact?topic=corporate", label: "Corporate shipping" }
+      { href: "/tracking", label: "Track Shipment" }
     ]
   },
   {
@@ -86,6 +88,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </div>
         </div>
       </footer>
+      <FloatingActions />
       <LiveChatWidget />
       <CookieConsent />
     </div>

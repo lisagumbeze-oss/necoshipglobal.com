@@ -44,6 +44,9 @@ export type MemoryShipment = {
   heightCm: number | null;
   declaredValueCents: number | null;
   commodity: string | null;
+  itemName?: string | null;
+  currentLocation?: string | null;
+  progress?: number;
   hsCode: string | null;
   incoterms: string | null;
   insuranceCents: number | null;
@@ -229,6 +232,16 @@ type MemoryStore = {
   manifests: Array<Record<string, unknown>>;
   labelProfiles: Array<Record<string, unknown>>;
   screeningHits: Array<Record<string, unknown>>;
+  contactMessages: Array<{
+    id: string;
+    name: string;
+    email: string;
+    company: string | null;
+    issueType: string | null;
+    trackingNumber: string | null;
+    message: string;
+    createdAt: string;
+  }>;
 };
 
 const globalStore = globalThis as unknown as { __necoshipStore?: MemoryStore };
@@ -314,6 +327,7 @@ function seedStore(): MemoryStore {
       }
     ],
     screeningHits: [],
+    contactMessages: [],
     exceptions: [],
     pickups: [
       {

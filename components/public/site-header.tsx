@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { cn } from "@/lib/utils";
 
 const primaryNav = [
@@ -41,7 +42,7 @@ export function SiteHeader() {
   }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ns-border bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-ns-border bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-[#062853]/95">
       <div className="ns-container flex max-w-ns-xl items-center justify-between gap-3 py-3">
         <Link href={"/" as never} className="focus-ring inline-flex items-center rounded-input" aria-label={BRAND.officialName}>
           <BrandLogo variant="horizontal" size="sm" priority />
@@ -70,6 +71,7 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggle />
           <Link
             href={"/tracking" as never}
             className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button border border-ns-border-strong bg-white px-3 text-sm font-semibold text-brand-navy hover:bg-brand-surface-muted"
