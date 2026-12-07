@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { LiveChatWidget } from "@/components/public/live-chat-widget";
 import { FloatingActions } from "@/components/public/floating-actions";
 import { CookieConsent } from "@/components/public/cookie-consent";
+import { LegalPopupButton, type LegalDocId } from "@/components/public/legal-modal";
 import { SiteHeader } from "@/components/public/site-header";
 
 const footerColumns = [
@@ -68,13 +69,29 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <div key={column.title}>
               <p className="mb-3 text-sm font-semibold text-white">{column.title}</p>
               <ul className="space-y-2 text-sm text-slate-300">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <Link href={link.href as never} className="focus-ring rounded-sm hover:text-white">
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
+                {column.links.map((link) => {
+                  const legalDoc: LegalDocId | null =
+                    link.href === "/terms"
+                      ? "terms"
+                      : link.href === "/privacy"
+                        ? "privacy"
+                        : link.href === "/cookies"
+                          ? "cookies"
+                          : null;
+                  return (
+                    <li key={link.href}>
+                      {legalDoc ? (
+                        <LegalPopupButton doc={legalDoc} className="focus-ring rounded-sm text-left hover:text-white">
+                          {link.label}
+                        </LegalPopupButton>
+                      ) : (
+                        <Link href={link.href as never} className="focus-ring rounded-sm hover:text-white">
+                          {link.label}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}

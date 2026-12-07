@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Card } from "@/components/design-system/ui";
+import { LegalPopupCard, type LegalDocId } from "@/components/public/legal-modal";
 import { BRAND } from "@/lib/brand";
 
 const resources = [
@@ -58,14 +59,27 @@ export default function ResourcesPage() {
           </p>
         </header>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resources.map((item) => (
-            <Link key={item.href} href={item.href as never} className="block">
-              <Card className="h-full transition hover:-translate-y-0.5 hover:shadow-card">
-                <p className="ns-card-title">{item.title}</p>
-                <p className="ns-body mt-2">{item.text}</p>
-              </Card>
-            </Link>
-          ))}
+          {resources.map((item) => {
+            const legalDoc: LegalDocId | null =
+              item.href === "/terms"
+                ? "terms"
+                : item.href === "/privacy"
+                  ? "privacy"
+                  : item.href === "/cookies"
+                    ? "cookies"
+                    : null;
+            if (legalDoc) {
+              return <LegalPopupCard key={item.href} doc={legalDoc} title={item.title} text={item.text} />;
+            }
+            return (
+              <Link key={item.href} href={item.href as never} className="block">
+                <Card className="h-full transition hover:-translate-y-0.5 hover:shadow-card">
+                  <p className="ns-card-title">{item.title}</p>
+                  <p className="ns-body mt-2">{item.text}</p>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </main>

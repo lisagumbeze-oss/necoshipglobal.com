@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Button } from "@/components/design-system/ui";
+import { LegalPopupButton } from "@/components/public/legal-modal";
 
 const CONSENT_KEY = "neco_cookie_consent";
 
@@ -49,13 +49,13 @@ export function CookieConsent() {
       <div className="mx-auto flex max-w-7xl flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <p className="text-sm text-slate-600">
           We use cookies to run the site, measure performance, and improve your experience. See our{" "}
-          <Link href={"/privacy" as never} className="text-brand-navy underline">
+          <LegalPopupButton doc="privacy" className="text-brand-navy underline">
             Privacy Policy
-          </Link>{" "}
+          </LegalPopupButton>{" "}
           and{" "}
-          <Link href={"/cookies" as never} className="text-brand-navy underline">
+          <LegalPopupButton doc="cookies" className="text-brand-navy underline">
             Cookie Policy
-          </Link>
+          </LegalPopupButton>
           .
         </p>
         <div className="flex shrink-0 flex-wrap gap-2">

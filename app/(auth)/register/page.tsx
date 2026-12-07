@@ -10,6 +10,7 @@ import { OTPInput } from "@/components/auth/otp-input";
 import { PasswordStrengthMeter } from "@/components/auth/password-strength";
 import { apiFetch } from "@/lib/client-api";
 import Link from "next/link";
+import { LegalPopupButton } from "@/components/public/legal-modal";
 
 const accountTypes = ["Individual", "Business", "Enterprise"] as const;
 
@@ -162,13 +163,13 @@ export default function RegisterPage() {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
           I accept the{" "}
-          <Link href={"/terms" as never} className="text-brand-navy underline">
+          <LegalPopupButton doc="terms" className="text-brand-navy underline">
             Terms
-          </Link>{" "}
+          </LegalPopupButton>{" "}
           and{" "}
-          <Link href={"/privacy" as never} className="text-brand-navy underline">
+          <LegalPopupButton doc="privacy" className="text-brand-navy underline">
             Privacy Policy
-          </Link>
+          </LegalPopupButton>
           .
         </label>
 

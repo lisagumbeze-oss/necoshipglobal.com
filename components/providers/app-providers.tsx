@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ToastProvider } from "@/components/feedback/toast-provider";
+import { LegalModalHost } from "@/components/public/legal-modal";
 import { SessionProvider } from "next-auth/react";
 
 export type ThemeMode = "light" | "dark";
@@ -74,7 +75,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <ThemeContext.Provider value={themeValue}>
         <QueryClientProvider client={client}>
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            {children}
+            <LegalModalHost />
+          </ToastProvider>
         </QueryClientProvider>
       </ThemeContext.Provider>
     </SessionProvider>
