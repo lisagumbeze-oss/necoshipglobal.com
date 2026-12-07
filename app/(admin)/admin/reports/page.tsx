@@ -18,8 +18,7 @@ import { hasPermission } from "@/lib/rbac";
 
 const REPORT_TABS = [
   { id: "shipments", label: "Shipments" },
-  { id: "operations", label: "Operations" },
-  { id: "finance", label: "Financial" }
+  { id: "operations", label: "Operations" }
 ] as const;
 
 type ReportTab = (typeof REPORT_TABS)[number]["id"];
@@ -30,8 +29,6 @@ type KpiData = {
   delivered: number;
   exceptions: number;
   openClaims: number;
-  revenueTodayUsd: number;
-  outstandingCents: number;
 };
 
 type ShipmentRow = {
@@ -40,15 +37,6 @@ type ShipmentRow = {
   destination: string;
   statusCode: string;
   createdAt: string;
-  costUsd: number;
-};
-
-type InvoiceRow = {
-  id: string;
-  customer: string;
-  amount: number;
-  currency: string;
-  status: string;
 };
 
 export default function AdminReportsPage() {
@@ -64,12 +52,9 @@ export default function AdminReportsPage() {
     activeShipments: 0,
     delivered: 0,
     exceptions: 0,
-    openClaims: 0,
-    revenueTodayUsd: 0,
-    outstandingCents: 0
+    openClaims: 0
   });
   const [shipments, setShipments] = useState<ShipmentRow[]>([]);
-  const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -77,13 +62,11 @@ export default function AdminReportsPage() {
     let active = true;
     Promise.all([
       apiFetch<KpiData>("/api/admin/kpis"),
-      apiFetch<ShipmentRow[]>("/api/admin/shipments"),
-      apiFetch<{ invoices: InvoiceRow[] }>("/api/admin/finance")
-    ]).then(([kpiRes, shipRes, finRes]) => {
+      apiFetch<ShipmentRow[]>("/api/admin/shipments")
+    ]).then(([kpiRes, shipRes]) => {
       if (!active) return;
       if (kpiRes.ok) setKpis(kpiRes.data);
       if (shipRes.ok) setShipments(shipRes.data ?? []);
-      if (finRes.ok) setInvoices(finRes.data.invoices ?? []);
       setLoading(false);
     });
     return () => {
@@ -101,11 +84,11 @@ export default function AdminReportsPage() {
   }, [shipments, from, to]);
 
   const monthlySeries = useMemo(() => {
-    const map = new Map<string, { count: number; revenueUsd: number }>();
+    const map = new Map<string, { count: number }>();
     for (const s of filteredShipments) {
       const month = s.createdAt.slice(0, 7) || "Unknown";
-      const prev = map.get(month) ?? { count: 0, revenueUsd: 0 };
-      map.set(month, { count: prev.count + 1, revenueUsd: prev.revenueUsd + (s.costUsd || 0) });
+      const prev = map.get(month) ?? { count: 0 };
+      map.set(month, { count: prev.count + 1 });
     }
     return Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
@@ -131,7 +114,6 @@ export default function AdminReportsPage() {
   }, [filteredShipments]);
 
   const maxShip = Math.max(...monthlySeries.map((m) => m.count), 1);
-  const maxRev = Math.max(...monthlySeries.map((m) => m.revenueUsd), 1);
 
   if (!canView) {
     return (
@@ -146,18 +128,14 @@ export default function AdminReportsPage() {
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
         title="Reporting & analytics"
-        description={loading ? "Loading analytics…" : "Live database shipments, operations and finance metrics."}
+        description={loading ? "Loading analytics…" : "Live database shipments and operations metrics."}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Total shipments" value={kpis.shipments} tone="info" />
+        <KpiCard label="Delivered" value={kpis.delivered} tone="success" />
         <KpiCard label="Exceptions & holds" value={kpis.exceptions} tone="danger" />
         <KpiCard label="Open claims" value={kpis.openClaims} tone="warning" />
-        <KpiCard
-          label="Outstanding AR"
-          value={`$${Math.round(kpis.outstandingCents / 100).toLocaleString()}`}
-          tone="default"
-        />
       </div>
 
       <FilterBar>
@@ -276,61 +254,6 @@ export default function AdminReportsPage() {
             </li>
           </ul>
         </Card>
-      ) : null}
-
-      {tab === "finance" ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <ChartContainer title="Monthly shipment revenue (USD)" description="Summed from database shipment charges.">
-            {monthlySeries.length === 0 ? (
-              <p className="text-sm text-slate-500">No revenue data yet.</p>
-            ) : (
-              <div className="flex h-48 items-end gap-2" role="img" aria-label="Monthly revenue bars">
-                {monthlySeries.map((m) => (
-                  <div key={m.month} className="flex flex-1 flex-col items-center gap-1">
-                    <div
-                      className="w-full rounded-t bg-brand-yellow"
-                      style={{ height: `${(m.revenueUsd / maxRev) * 100}%` }}
-                      title={`${m.month}: $${Math.round(m.revenueUsd).toLocaleString()}`}
-                    />
-                    <span className="text-[10px] text-slate-500">{m.month}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ChartContainer>
-
-          <Card className="space-y-3">
-            <h2 className="ns-card-title">Invoices</h2>
-            {invoices.length === 0 ? (
-              <p className="text-sm text-slate-500">No invoices recorded in the database.</p>
-            ) : (
-              <table className="min-w-full text-left text-sm">
-                <thead className="border-b border-ns-border text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="py-2">Reference</th>
-                    <th className="py-2">Status</th>
-                    <th className="py-2">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {invoices.map((i) => (
-                    <tr key={i.id} className="border-b border-ns-border last:border-0">
-                      <td className="py-2 font-mono text-xs">{i.id}</td>
-                      <td className="py-2">
-                        <Badge tone={i.status === "Paid" ? "success" : i.status === "Overdue" ? "danger" : "warning"}>
-                          {i.status}
-                        </Badge>
-                      </td>
-                      <td className="py-2">
-                        {i.currency} {i.amount.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Card>
-        </div>
       ) : null}
     </section>
   );

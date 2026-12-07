@@ -14,8 +14,6 @@ type CustomerRow = {
   joinDate: string;
   status: "Active" | "Suspended";
   totalShipments: number;
-  totalRevenueUsd: number;
-  creditLimitUsd?: number;
   email?: string;
 };
 
@@ -127,20 +125,19 @@ export default function AdminCustomersPage() {
               <th className="px-4 py-3">Joined</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Shipments</th>
-              <th className="px-4 py-3">Revenue</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                   Loading customers…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
                   No customers found.
                 </td>
               </tr>
@@ -158,7 +155,6 @@ export default function AdminCustomersPage() {
                     <Badge tone={c.status === "Active" ? "success" : "danger"}>{c.status}</Badge>
                   </td>
                   <td className="px-4 py-3">{c.totalShipments}</td>
-                  <td className="px-4 py-3">${c.totalRevenueUsd.toLocaleString()}</td>
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/customers/${c.id}` as never}

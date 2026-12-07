@@ -23,8 +23,6 @@ type AdminKpisPayload = {
   exceptions: number;
   openClaims: number;
   activeTickets: number;
-  revenueTodayUsd: number;
-  outstandingCents: number;
   recentAuditLogs: Array<{
     id: string;
     action: string;
@@ -52,8 +50,6 @@ const EMPTY_KPIS: AdminKpisPayload = {
   exceptions: 0,
   openClaims: 0,
   activeTickets: 0,
-  revenueTodayUsd: 0,
-  outstandingCents: 0,
   recentAuditLogs: [],
   exceptionShipments: []
 };
@@ -83,11 +79,6 @@ export function AdminDashboardView() {
     { label: "Exceptions / Holds", value: kpis.exceptions, tone: "bg-brand-danger" }
   ];
 
-  const outstandingLabel = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD"
-  }).format(kpis.outstandingCents / 100);
-
   return (
     <section className="mx-auto max-w-ns-xl space-y-6">
       <DashboardPageHeader
@@ -95,7 +86,7 @@ export function AdminDashboardView() {
         description={
           loading
             ? "Loading live database metrics…"
-            : "Live operational, customer, and financial metrics from your database."
+            : "Live operational and customer metrics from your database."
         }
         actions={
           <>
@@ -121,7 +112,7 @@ export function AdminDashboardView() {
         <KpiCard label="Open exceptions" value={kpis.exceptions} hint="Exception & hold shipments" tone="danger" icon={<ShieldAlert size={18} aria-hidden />} />
         <KpiCard label="Open claims" value={kpis.openClaims} hint="Submitted or under review" tone="warning" icon={<FileWarning size={18} aria-hidden />} />
         <KpiCard label="Open tickets" value={kpis.activeTickets} hint="Active support queue" tone="warning" />
-        <KpiCard label="Outstanding AR" value={outstandingLabel} hint="Due & overdue invoices" tone="default" />
+        <KpiCard label="Delivered" value={kpis.delivered} hint="Completed deliveries" tone="success" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">

@@ -92,21 +92,35 @@ export async function geocodeAddress(address: string): Promise<GeoCoord | null> 
     return parsed;
   }
 
-  try {
-    let remote = await geocodeWithNominatim(trimmed);
-    if (!remote) {
-      remote = await geocodeWithPhoton(trimmed);
-    }
-    cache.set(key, remote);
-    return remote;
-  } catch {
+  const candidates = [trimmed];
+  const commaParts = trimmed.split(",").map((p) => p.trim()).filter(Boolean);
+  if (commaParts.length >= 2) {
+    candidates.push(commaParts.slice(-2).join(", "));
+  }
+
+  for (const candidate of candidates) {
     try {
-      const fallback = await geocodeWithPhoton(trimmed);
-      cache.set(key, fallback);
-      return fallback;
+      let remote = await geocodeWithNominatim(candidate);
+      if (!remote) {
+        remote = await geocodeWithPhoton(candidate);
+      }
+      if (remote) {
+        cache.set(key, remote);
+        return remote;
+      }
     } catch {
-      cache.set(key, null);
-      return null;
+      try {
+        const fallback = await geocodeWithPhoton(candidate);
+        if (fallback) {
+          cache.set(key, fallback);
+          return fallback;
+        }
+      } catch {
+        /* continue to next candidate */
+      }
     }
   }
+
+  cache.set(key, null);
+  return null;
 }

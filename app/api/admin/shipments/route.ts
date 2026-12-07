@@ -125,7 +125,7 @@ const bookSchema = z.object({
   incoterms: z.string().optional(),
   serviceType: z.string().optional(),
   carrier: z.string().optional(),
-  amountCents: z.number().int().nonnegative(),
+  amountCents: z.number().int().nonnegative().optional().default(0),
   currency: z.string().optional(),
   promoCode: z.string().optional(),
   insuranceCents: z.number().int().nonnegative().optional(),

@@ -31,7 +31,8 @@ export async function fetchSnappedRoute(
         memoryCache.set(key, null);
         return null;
       }
-      const data = (await res.json()) as SnappedRoute;
+      const raw = (await res.json()) as { ok?: boolean; data?: SnappedRoute } | SnappedRoute;
+      const data = "data" in raw && raw.data ? raw.data : (raw as SnappedRoute);
       if (!Array.isArray(data.coordinates) || data.coordinates.length < 2) {
         memoryCache.set(key, null);
         return null;

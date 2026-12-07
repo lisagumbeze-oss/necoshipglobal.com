@@ -17,10 +17,17 @@ export async function GET(request: Request) {
   let rows: Array<{
     id: string;
     serviceType: string;
+    serviceTypeCode: string;
     carrier: string;
     region: string;
     route: string;
+    origin: string;
+    destination: string;
+    currentLocation: string | null;
+    progress: number;
     status: string;
+    statusCode: string;
+    itemName: string | null;
   }> = [];
 
   if (isDatabaseConfigured()) {
@@ -32,10 +39,17 @@ export async function GET(request: Request) {
       rows = shipments.map((s) => ({
         id: s.trackingNumber,
         serviceType: titleStatus(s.serviceType),
+        serviceTypeCode: s.serviceType,
         carrier: s.carrier || "NecoShip",
         region: (s.destination || s.origin || "Global").split(",").pop()?.trim() || "Global",
         route: `${s.origin || "Origin"} → ${s.destination || "Destination"}`,
-        status: titleStatus(s.status)
+        origin: s.origin || "",
+        destination: s.destination || "",
+        currentLocation: s.currentLocation ?? null,
+        progress: s.progress ?? 0,
+        status: titleStatus(s.status),
+        statusCode: s.status,
+        itemName: s.itemName ?? s.commodity ?? null
       }));
     } catch {
       rows = [];
@@ -44,10 +58,17 @@ export async function GET(request: Request) {
     rows = memoryStore.shipments.map((s) => ({
       id: s.trackingNumber,
       serviceType: titleStatus(s.serviceType),
+      serviceTypeCode: s.serviceType,
       carrier: s.carrier || "NecoShip",
       region: (s.destination || s.origin || "Global").split(",").pop()?.trim() || "Global",
       route: `${s.origin} → ${s.destination}`,
-      status: titleStatus(s.status)
+      origin: s.origin,
+      destination: s.destination,
+      currentLocation: null,
+      progress: 0,
+      status: titleStatus(s.status),
+      statusCode: s.status,
+      itemName: s.commodity ?? null
     }));
   }
 

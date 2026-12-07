@@ -8,7 +8,6 @@ import { useToast } from "@/components/feedback/toast-provider";
 import type { EditableAdminShipment } from "@/components/admin/shipment-status-modal";
 
 const SERVICE_TYPES = ["EXPRESS_AIR", "ECONOMY_AIR", "OCEAN", "GROUND", "LAST_MILE"] as const;
-const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY"] as const;
 
 export function ShipmentEditModal({
   shipment,
@@ -36,8 +35,6 @@ export function ShipmentEditModal({
   const [lengthCm, setLengthCm] = useState("");
   const [widthCm, setWidthCm] = useState("");
   const [heightCm, setHeightCm] = useState("");
-  const [amountUsd, setAmountUsd] = useState("");
-  const [currency, setCurrency] = useState("USD");
   const [deliveryInstructions, setDeliveryInstructions] = useState("");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -60,8 +57,6 @@ export function ShipmentEditModal({
     setLengthCm(shipment.lengthCm != null ? String(shipment.lengthCm) : "");
     setWidthCm(shipment.widthCm != null ? String(shipment.widthCm) : "");
     setHeightCm(shipment.heightCm != null ? String(shipment.heightCm) : "");
-    setAmountUsd(shipment.amountCents != null ? (shipment.amountCents / 100).toFixed(2) : "");
-    setCurrency(shipment.currency || "USD");
     setDeliveryInstructions(shipment.deliveryInstructions || "");
   }, [shipment]);
 
@@ -69,7 +64,6 @@ export function ShipmentEditModal({
 
   const handleSave = async () => {
     setSaving(true);
-    const parsedAmount = amountUsd.trim() ? Math.round(Number(amountUsd) * 100) : null;
     const res = await apiFetch(`/api/admin/shipments/${encodeURIComponent(shipment.trackingNumber)}`, {
       method: "PATCH",
       body: JSON.stringify({
@@ -90,8 +84,6 @@ export function ShipmentEditModal({
         lengthCm: lengthCm.trim() ? Number(lengthCm) : null,
         widthCm: widthCm.trim() ? Number(widthCm) : null,
         heightCm: heightCm.trim() ? Number(heightCm) : null,
-        amountCents: parsedAmount != null && Number.isFinite(parsedAmount) ? parsedAmount : null,
-        currency,
         deliveryInstructions: deliveryInstructions.trim() || null
       })
     });
@@ -259,35 +251,6 @@ export function ShipmentEditModal({
               value={weightKg}
               onChange={(e) => setWeightKg(e.target.value)}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
-                Charge
-              </label>
-              <Input
-                type="number"
-                step="0.01"
-                value={amountUsd}
-                onChange={(e) => setAmountUsd(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">
-                Currency
-              </label>
-              <select
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className="focus-ring h-11 w-full rounded-input border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">

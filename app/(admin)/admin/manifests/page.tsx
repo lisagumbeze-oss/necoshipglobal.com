@@ -70,9 +70,7 @@ export default function ManifestsPage() {
               </div>
               <Badge tone="success">{m.status}</Badge>
             </div>
-            <p className="text-sm text-slate-600">
-              {m.shipmentCount} shipments · ${(m.totalAmountCents / 100).toFixed(2)}
-            </p>
+            <p className="text-sm text-slate-600">{m.shipmentCount} shipments</p>
             <p className="font-mono text-xs text-slate-500">{m.trackingNumbers.slice(0, 8).join(", ")}</p>
           </Card>
         ))}

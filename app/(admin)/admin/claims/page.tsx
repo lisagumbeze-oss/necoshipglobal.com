@@ -12,7 +12,6 @@ type ClaimRow = {
   customer: string;
   type: string;
   description: string;
-  amountCents: number | null;
   status: string;
   createdAt: string;
 };
@@ -123,9 +122,6 @@ export default function AdminClaimsPage() {
             <p>Shipment: {detail.trackingNumber ?? detail.id}</p>
             <p>Customer: {detail.customer}</p>
             <p>Submitted: {new Date(detail.createdAt).toLocaleString()}</p>
-            {detail.amountCents != null ? (
-              <p>Claim amount: ${(detail.amountCents / 100).toFixed(2)}</p>
-            ) : null}
             <p>Description: {detail.description}</p>
           </Card>
         ) : null}

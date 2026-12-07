@@ -163,9 +163,11 @@ export default function AdminShipmentDetailPage() {
                 satelliteLabels={satelliteLabels}
                 showPorts={showPorts}
                 serviceType={liveShipment.serviceType}
-                originAddress={displayOrigin}
-                destinationAddress={displayDest}
+                originAddress={displayOrigin !== "—" ? displayOrigin : liveShipment.senderAddress}
+                destinationAddress={displayDest !== "—" ? displayDest : null}
                 currentAddress={liveShipment.currentLocation}
+                progress={liveShipment.progress}
+                eventLocations={liveShipment.events}
                 trackingNumber={trackingId}
                 itemName={liveShipment.itemName || liveShipment.commodity}
                 status={liveShipment.status}

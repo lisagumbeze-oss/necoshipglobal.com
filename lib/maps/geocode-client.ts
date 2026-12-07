@@ -1,12 +1,33 @@
-import type { GeoCoord } from "@/lib/maps/geo-ports";
+import { lookupPortCoords, type GeoCoord } from "@/lib/maps/geo-ports";
 
 const memoryCache = new Map<string, GeoCoord | null>();
 const inflight = new Map<string, Promise<GeoCoord | null>>();
 
-/** Resolve an address to [lat, lng] via /api/geocode with client caching. */
+function parseCoordPairClient(input: string): GeoCoord | null {
+  const match = input.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return [lat, lng];
+}
+
+export function resolveKnownPlaceSync(address: string | null | undefined): GeoCoord | null {
+  const trimmed = address?.trim() ?? "";
+  if (!trimmed || trimmed === "—") return null;
+  const fromPort = lookupPortCoords(trimmed);
+  if (fromPort) return fromPort;
+  return parseCoordPairClient(trimmed);
+}
+
+/** Resolve an address to [lat, lng] via synchronous port lookup + /api/geocode with client caching. */
 export async function geocodeAddressClient(address: string): Promise<GeoCoord | null> {
   const trimmed = address.trim();
-  if (!trimmed) return null;
+  if (!trimmed || trimmed === "—") return null;
+
+  const known = resolveKnownPlaceSync(trimmed);
+  if (known) return known;
 
   const key = trimmed.toLowerCase();
   if (memoryCache.has(key)) return memoryCache.get(key) ?? null;
@@ -21,7 +42,10 @@ export async function geocodeAddressClient(address: string): Promise<GeoCoord | 
         memoryCache.set(key, null);
         return null;
       }
-      const data = (await res.json()) as { lat?: number | null; lng?: number | null; found?: boolean };
+      const raw = (await res.json()) as
+        | { ok?: boolean; data?: { lat?: number | null; lng?: number | null; found?: boolean } }
+        | { lat?: number | null; lng?: number | null; found?: boolean };
+      const data = "data" in raw && raw.data ? raw.data : (raw as { lat?: number | null; lng?: number | null; found?: boolean });
       if (!data.found || data.lat == null || data.lng == null) {
         memoryCache.set(key, null);
         return null;

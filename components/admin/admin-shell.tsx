@@ -37,8 +37,7 @@ const adminNavCatalog: AdminNavGroup[] = [
     items: [
       { label: "Admin overview", href: "/admin/dashboard", exact: true, permission: "reporting.view" },
       { label: "Live operations map", href: "/admin/live-operations", permission: "shipments.view" },
-      { label: "3D network globe", href: "/admin/globe", permission: "shipments.view" },
-      { label: "Cost calculator", href: "/admin/calculator", permission: "pricing.view" }
+      { label: "3D network globe", href: "/admin/globe", permission: "shipments.view" }
     ]
   },
   {
@@ -159,7 +158,7 @@ export function AdminShell({
         <ShellHeader
           breakClass="xl"
           title="Administrator console"
-          subtitle={previewMode ? "Development preview — not Production" : "Operational · corporate · financial · system"}
+          subtitle={previewMode ? "Development preview — not Production" : "Operational · corporate · system"}
           onOpenNav={() => setMobileOpen(true)}
           actions={
             <>

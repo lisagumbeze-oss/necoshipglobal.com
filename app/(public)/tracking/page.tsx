@@ -263,9 +263,11 @@ function TrackingContent() {
                       satelliteLabels={satelliteLabels}
                       showPorts={showPorts}
                       serviceType={primary.serviceType}
-                      originAddress={primary.origin}
+                      originAddress={primary.origin || primary.senderAddress}
                       destinationAddress={primary.destination}
                       currentAddress={primary.currentLocation}
+                      progress={primary.progress}
+                      eventLocations={primary.events}
                       trackingNumber={primary.trackingNumber}
                       itemName={primary.itemName || primary.commodity}
                       status={primary.status}

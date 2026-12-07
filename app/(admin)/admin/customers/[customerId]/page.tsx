@@ -17,15 +17,12 @@ type CustomerDetail = {
   joinDate: string;
   status: string;
   totalShipments: number;
-  totalRevenueUsd: number;
-  creditLimitUsd?: number;
   shipments: Array<{
     trackingNumber: string;
     origin?: string | null;
     destination?: string | null;
     serviceType: string;
     status: string;
-    amountCents?: number | null;
     createdAt: string;
   }>;
   tickets: Array<{
@@ -98,13 +95,8 @@ export default function AdminCustomerDetailPage() {
           </p>
         </Card>
         <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Commercial summary</h2>
+          <h2 className="font-semibold text-brand-navy">Account summary</h2>
           <p>Total shipments: {customer.totalShipments}</p>
-          <p>Total billed value: ${customer.totalRevenueUsd.toLocaleString()}</p>
-          <p>
-            Credit limit:{" "}
-            {customer.creditLimitUsd != null ? `$${customer.creditLimitUsd.toLocaleString()}` : "Not assigned"}
-          </p>
           <p>Support tickets: {customer.tickets.length}</p>
         </Card>
       </div>

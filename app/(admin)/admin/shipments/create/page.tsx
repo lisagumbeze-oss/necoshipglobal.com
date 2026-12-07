@@ -8,7 +8,7 @@ import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { apiFetch } from "@/lib/client-api";
 import { useToast } from "@/components/feedback/toast-provider";
 
-const STEPS = ["Parties & Route", "Freight & Pricing", "Review & Submit"] as const;
+const STEPS = ["Parties & Route", "Freight & Cargo", "Review & Submit"] as const;
 const SERVICE_MODES = [
   { id: "EXPRESS_AIR", label: "Express Air", icon: Plane },
   { id: "ECONOMY_AIR", label: "Economy Air", icon: Plane },
@@ -40,9 +40,7 @@ export default function AdminCreateShipmentPage() {
     weightKg: "12.5",
     lengthCm: "40",
     widthCm: "30",
-    heightCm: "25",
-    amountUsd: "185.00",
-    currency: "USD"
+    heightCm: "25"
   });
 
   const update = (key: keyof typeof form, value: string) =>
@@ -84,7 +82,6 @@ export default function AdminCreateShipmentPage() {
     setSubmitting(true);
     setError("");
 
-    const amountCents = Math.max(0, Math.round(Number(form.amountUsd || 0) * 100));
     const res = await apiFetch<{ trackingNumber: string }>("/api/admin/shipments", {
       method: "POST",
       body: JSON.stringify({
@@ -106,9 +103,7 @@ export default function AdminCreateShipmentPage() {
         weightKg: Number(form.weightKg),
         lengthCm: Number(form.lengthCm) || undefined,
         widthCm: Number(form.widthCm) || undefined,
-        heightCm: Number(form.heightCm) || undefined,
-        amountCents,
-        currency: form.currency
+        heightCm: Number(form.heightCm) || undefined
       })
     });
     setSubmitting(false);
@@ -293,24 +288,6 @@ export default function AdminCreateShipmentPage() {
                 <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Weight (kg)</label>
                 <Input type="number" step="0.1" value={form.weightKg} onChange={(e) => update("weightKg", e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Amount</label>
-                  <Input type="number" step="0.01" value={form.amountUsd} onChange={(e) => update("amountUsd", e.target.value)} />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Currency</label>
-                  <select
-                    value={form.currency}
-                    onChange={(e) => update("currency", e.target.value)}
-                    className="focus-ring h-11 w-full rounded-input border border-slate-300 bg-white px-2 text-sm"
-                  >
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                    <option value="GBP">GBP</option>
-                  </select>
-                </div>
-              </div>
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold uppercase text-slate-500">Dimensions L × W × H (cm)</label>
                 <div className="grid grid-cols-3 gap-2">
@@ -334,7 +311,6 @@ export default function AdminCreateShipmentPage() {
               <p><span className="text-slate-500">Item:</span> {form.itemName}</p>
               <p><span className="text-slate-500">Service:</span> {form.serviceType.replaceAll("_", " ")} · {form.carrier}</p>
               <p><span className="text-slate-500">Weight & Dims:</span> {form.weightKg} kg · {form.lengthCm}×{form.widthCm}×{form.heightCm} cm</p>
-              <p><span className="text-slate-500">Charge:</span> {form.currency} {form.amountUsd}</p>
             </div>
           </div>
         ) : null}

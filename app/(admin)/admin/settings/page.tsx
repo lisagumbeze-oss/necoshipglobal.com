@@ -22,8 +22,8 @@ export default function AdminSettingsPage() {
           <p>Accent yellow: #F8E000</p>
         </Card>
         <Card className="space-y-2 text-sm">
-          <h2 className="font-semibold text-brand-navy">Currencies & time</h2>
-          <p>Supported currencies: GBP, EUR, USD</p>
+          <h2 className="font-semibold text-brand-navy">Region & time</h2>
+          <p>Operating regions: UK, EU & International</p>
           <p>Default timezone: Europe/London</p>
         </Card>
         <Card className="space-y-2 text-sm">
