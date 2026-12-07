@@ -2,6 +2,7 @@ import { z } from "zod";
 import { jsonError, jsonOk, requireSession } from "@/lib/api";
 import { isDatabaseConfigured, prisma } from "@/lib/db";
 import { memoryStore } from "@/lib/repository/memory-store";
+import { sendContactEmails } from "@/lib/services/shipment-notifications";
 import { generateTicketNumber } from "@/lib/tracking-number";
 
 const schema = z.object({
@@ -130,6 +131,17 @@ export async function POST(request: Request) {
         },
         include: { messages: true }
       });
+
+      if (session.user.email) {
+        await sendContactEmails({
+          name: session.user.name || session.user.email,
+          email: session.user.email,
+          company: null,
+          issueType: `Support Ticket ${created.number}: ${created.subject}`,
+          trackingNumber: parsed.data.shipmentId ?? null,
+          message: parsed.data.body
+        });
+      }
 
       return jsonOk(
         {

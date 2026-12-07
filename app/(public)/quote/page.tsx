@@ -7,6 +7,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
+import { apiFetch } from "@/lib/client-api";
 import { SHIPPING_METHODS } from "@/lib/public-content";
 
 const quoteSchema = z.object({
@@ -34,6 +35,8 @@ const steps = ["Shipment details", "Cargo profile", "Review & submit"] as const;
 export default function QuotePage() {
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [referenceId, setReferenceId] = useState("");
 
   const form = useForm<QuoteForm>({
@@ -76,20 +79,37 @@ export default function QuotePage() {
   };
 
   const submitRequest = async () => {
+    setSubmitError("");
     const ok = await form.trigger();
     if (!ok) return;
     const data = form.getValues();
-    // Local demonstration fixture only — no booking, payment or live rate claim.
-    const id = `QR-${Date.now().toString().slice(-8)}`;
-    try {
-      window.sessionStorage.setItem(
-        "neco_demo_quote_request",
-        JSON.stringify({ id, ...data, createdAt: new Date().toISOString(), status: "awaiting_confirmation" })
-      );
-    } catch {
-      /* private mode */
+    setSubmitting(true);
+    const res = await apiFetch<{ reference?: string }>("/api/quotes", {
+      method: "POST",
+      body: JSON.stringify({
+        originCountry: data.originCountry,
+        originCity: data.originCity,
+        destCountry: data.destinationCountry,
+        destCity: data.destinationCity,
+        shippingMethod: data.shippingMethod,
+        weightKg: Number(data.weightKg),
+        lengthCm: Number(data.lengthCm),
+        widthCm: Number(data.widthCm),
+        heightCm: Number(data.heightCm),
+        quantity: Number(data.quantity),
+        commodity: data.commodity,
+        declaredValue: Number(data.declaredValue),
+        contactName: data.contactName,
+        contactEmail: data.contactEmail,
+        notes: data.notes
+      })
+    });
+    setSubmitting(false);
+    if (!res.ok) {
+      setSubmitError(res.error || "Could not submit quotation request. Please try again.");
+      return;
     }
-    setReferenceId(id);
+    setReferenceId(res.data.reference || `QR-${Date.now().toString().slice(-8)}`);
     setSubmitted(true);
   };
 
@@ -284,11 +304,12 @@ export default function QuotePage() {
                 <ButtonLink href="/contact?topic=corporate" variant="secondary">
                     Contact sales
                   </ButtonLink>
-                <Button type="button" onClick={() => void submitRequest()}>
-                  Submit quotation request
+                <Button type="button" disabled={submitting} onClick={() => void submitRequest()}>
+                  {submitting ? "Submitting…" : "Submit quotation request"}
                 </Button>
               </div>
             </div>
+            {submitError ? <p className="text-sm text-red-700">{submitError}</p> : null}
           </Card>
         ) : null}
       </section>

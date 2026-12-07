@@ -542,20 +542,20 @@ export async function bookShipment(input: {
   });
   await publishEvent(adminOpsChannel(), "shipment.created", { trackingNumber, status: shipment.status });
 
-  const notifyEmail = input.recipientEmail ?? input.guestEmail;
-  if (notifyEmail) {
-    await dispatchShipmentEmailContexts([
-      {
-        shipment: toShipmentEmailData({
-          ...shipment,
-          origin: input.origin,
-          destination: input.destination,
-          recipientEmail: notifyEmail
-        }),
-        kind: "created"
-      }
-    ]);
-  }
+  await dispatchShipmentEmailContexts([
+    {
+      shipment: toShipmentEmailData({
+        ...shipment,
+        origin: input.origin,
+        destination: input.destination,
+        senderName: input.senderName ?? null,
+        senderEmail: input.senderEmail ?? null,
+        recipientName: input.recipientName,
+        recipientEmail: input.recipientEmail ?? input.guestEmail ?? null
+      }),
+      kind: "created"
+    }
+  ]);
   if (input.recipientPhone) {
     try {
       await sendSms({
@@ -625,6 +625,19 @@ export async function addTrackingEvent(input: {
         status: input.status,
         description: input.description
       });
+      await dispatchShipmentEmailContexts([
+        {
+          shipment: toShipmentEmailData({
+            ...shipment,
+            status: input.status ?? shipment.status,
+            currentLocation: input.location ?? shipment.currentLocation
+          }),
+          kind: input.status && input.status !== shipment.status ? "status" : "timeline",
+          previousStatus: input.status && input.status !== shipment.status ? shipment.status : undefined,
+          eventMessage: input.description,
+          eventLocation: input.location ?? null
+        }
+      ]);
       return created;
     } catch (error) {
       if (mustUseDatabase()) {
@@ -673,6 +686,19 @@ export async function addTrackingEvent(input: {
     status: input.status,
     description: input.description
   });
+  await dispatchShipmentEmailContexts([
+    {
+      shipment: toShipmentEmailData({
+        ...shipment,
+        status: input.status ?? shipment.status,
+        currentLocation: input.location ?? shipment.currentLocation
+      }),
+      kind: input.status && input.status !== shipment.status ? "status" : "timeline",
+      previousStatus: input.status && input.status !== shipment.status ? shipment.status : undefined,
+      eventMessage: input.description,
+      eventLocation: input.location ?? null
+    }
+  ]);
   return event;
 }
 
@@ -798,8 +824,8 @@ export async function updateAdminShipment(trackingNumber: string, patch: AdminSh
       updatedRow = {
         ...before,
         ...updated,
-        origin: before.origin,
-        destination: before.destination
+        origin: updated.origin ?? before.origin,
+        destination: updated.destination ?? before.destination
       };
     } catch (error) {
       if (mustUseDatabase()) {

@@ -3,6 +3,7 @@ import { jsonError, jsonOk, requireSession } from "@/lib/api";
 import { isDatabaseConfigured, prisma } from "@/lib/db";
 import { memoryStore } from "@/lib/repository/memory-store";
 import { getShipmentByTracking } from "@/lib/repository/shipments";
+import { sendContactEmails } from "@/lib/services/shipment-notifications";
 import { generateClaimNumber } from "@/lib/tracking-number";
 
 const schema = z.object({
@@ -141,6 +142,18 @@ export async function POST(request: Request) {
         },
         include: { shipment: { select: { trackingNumber: true } } }
       });
+
+      if (session.user.email) {
+        await sendContactEmails({
+          name: session.user.name || session.user.email,
+          email: session.user.email,
+          company: null,
+          issueType: `Claim ${created.number} (${created.type})`,
+          trackingNumber: created.shipment.trackingNumber,
+          message: parsed.data.description
+        });
+      }
+
       return jsonOk(
         {
           ...created,

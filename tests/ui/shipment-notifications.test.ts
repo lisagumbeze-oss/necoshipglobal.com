@@ -68,4 +68,32 @@ describe("shipment notification diff engine", () => {
     expect(contexts).toHaveLength(1);
     expect(contexts[0]?.kind).toBe("timeline");
   });
+
+  it("extracts both senderEmail and recipientEmail and emits updated context on detail edits", () => {
+    const before = {
+      id: "shp_3",
+      trackingNumber: "NS-2026-1003",
+      status: "IN_TRANSIT",
+      origin: "Los Angeles, US",
+      destination: "Frankfurt, DE",
+      senderName: "Alex Sender",
+      senderEmail: "sender@example.com",
+      recipientName: "James Moore",
+      recipientEmail: "receiver@example.com",
+      progress: 50
+    };
+    const after = {
+      ...before,
+      deliveryInstructions: "Leave at reception"
+    };
+    const changes = detectShipmentChanges(before, after, {
+      deliveryInstructions: "Leave at reception"
+    });
+    expect(changes.detailsChanged).toBe(true);
+    const data = toShipmentEmailData(after);
+    expect(data.senderEmail).toBe("sender@example.com");
+    expect(data.recipientEmail).toBe("receiver@example.com");
+    const contexts = buildContexts(data, changes);
+    expect(contexts.map((c) => c.kind)).toEqual(["updated"]);
+  });
 });

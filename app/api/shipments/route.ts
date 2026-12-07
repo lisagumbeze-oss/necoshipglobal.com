@@ -9,6 +9,10 @@ import { memoryStore } from "@/lib/repository/memory-store";
 const bookSchema = z.object({
   origin: z.string().min(2),
   destination: z.string().min(2),
+  senderName: z.string().optional(),
+  senderPhone: z.string().optional(),
+  senderEmail: z.string().email().optional(),
+  senderAddress: z.string().optional(),
   recipientName: z.string().min(1),
   recipientPhone: z.string().optional(),
   recipientEmail: z.string().email().optional(),
@@ -84,6 +88,9 @@ export async function POST(request: Request) {
   try {
     const shipment = await bookShipment({
       ...parsed.data,
+      senderName: parsed.data.senderName ?? session.user.name ?? undefined,
+      senderEmail: parsed.data.senderEmail ?? session.user.email ?? undefined,
+      guestEmail: parsed.data.recipientEmail ?? session.user.email ?? undefined,
       amountCents,
       userId: session.user.id,
       payWithWallet: parsed.data.paymentMethod === "wallet"

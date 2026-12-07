@@ -20,31 +20,45 @@ export default function SchedulePickupPage() {
   const [loading, setLoading] = useState(false);
 
   const submit = async () => {
-    if (!address || !windowStart || !windowEnd || !contactName) {
-      pushToast({ tone: "error", title: "Missing fields", message: "Address, contact, and window are required." });
+    if (!address || !windowStart || !windowEnd || !contactName || !email) {
+      pushToast({
+        tone: "error",
+        title: "Missing fields",
+        message: "Address, contact name, email, and pickup window are required."
+      });
       return;
     }
     setLoading(true);
 
-    const pickupId = `pickup_${trackingNumber || Date.now()}`;
-
-    if (email || phone) {
-      await apiFetch("/api/alerts/subscribe", {
-        method: "POST",
-        body: JSON.stringify({
-          trackingNumber: trackingNumber || pickupId,
-          email: email || undefined,
-          phone: phone || undefined
-        })
-      });
-    }
+    const pickupRef = trackingNumber.trim() || `pickup_${Date.now()}`;
+    const res = await apiFetch<{ reference?: string }>("/api/alerts/subscribe", {
+      method: "POST",
+      body: JSON.stringify({
+        trackingNumber: pickupRef,
+        email: email.trim(),
+        phone: phone.trim() || undefined,
+        pickupRequest: {
+          contactName: contactName.trim(),
+          address: address.trim(),
+          windowStart,
+          windowEnd,
+          notes: notes.trim() || undefined
+        }
+      })
+    });
 
     setLoading(false);
-    setConfirmation(pickupId);
+    if (!res.ok) {
+      pushToast({ tone: "error", title: "Pickup request failed", message: res.error });
+      return;
+    }
+
+    const ref = res.data.reference || pickupRef;
+    setConfirmation(ref);
     pushToast({
       tone: "success",
-      title: "Pickup requested",
-      message: `${pickupId} · SCHEDULED`
+      title: "Pickup scheduled",
+      message: `${ref} · Confirmation email sent`
     });
   };
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createUser } from "@/lib/repository/users";
 import { createVerificationToken } from "@/lib/auth-tokens";
-import { sendEmail } from "@/lib/services/email";
+import { sendAuthVerificationEmail } from "@/lib/services/shipment-notifications";
 import { isStrongPassword } from "@/lib/password";
 import { jsonError, jsonOk } from "@/lib/api";
 import { writeAuditLog } from "@/lib/services/audit";
@@ -50,10 +50,11 @@ export async function POST(request: Request) {
       ttlMinutes: 60,
       tokenLength: 6
     });
-    await sendEmail({
-      to: user.email,
-      subject: "Verify your NecoShip account",
-      html: `<p>Your verification code is <strong>${token}</strong>.</p>`
+    await sendAuthVerificationEmail({
+      email: user.email,
+      name: user.name,
+      code: token,
+      accountType: parsed.data.accountType
     });
     await writeAuditLog({ userId: user.id, action: "auth.register", entityType: "User", entityId: user.id });
     return jsonOk({

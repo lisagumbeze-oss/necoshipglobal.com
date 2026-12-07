@@ -28,6 +28,8 @@ function customerEyebrow(ctx: ShipmentEmailContext): string {
       return "Schedule change";
     case "timeline":
       return "Milestone";
+    case "updated":
+      return "Shipment updated";
     case "status":
       return formatStatusLabel(ctx.shipment.status);
     default:
@@ -45,6 +47,8 @@ function headlineForCustomer(ctx: ShipmentEmailContext): string {
       return "Estimated delivery date updated";
     case "timeline":
       return "A new milestone was recorded";
+    case "updated":
+      return "Shipment details were updated";
     case "status":
       return copyForStatus("customer", ctx.shipment.status).headline;
     default:
@@ -55,7 +59,7 @@ function headlineForCustomer(ctx: ShipmentEmailContext): string {
 function bodyForCustomer(ctx: ShipmentEmailContext): string {
   switch (ctx.kind) {
     case "created":
-      return "Live tracking is now available. Open the page below for route details and checkpoints.";
+      return "Live tracking is now active for both sender and receiver. Open the link below for route checkpoints.";
     case "location": {
       const label = ctx.shipment.currentLocation || ctx.eventLocation;
       return label
@@ -66,6 +70,8 @@ function bodyForCustomer(ctx: ShipmentEmailContext): string {
       return `Estimated delivery moved from ${ctx.previousEta ?? "TBC"} to ${ctx.shipment.eta ?? "TBC"}.`;
     case "timeline":
       return ctx.eventMessage || "A new milestone was added to your shipment timeline.";
+    case "updated":
+      return "Route, cargo, or delivery instructions for this shipment have been updated.";
     case "status":
       return copyForStatus("customer", ctx.shipment.status).body;
     default:
@@ -83,6 +89,8 @@ function headlineForAdmin(ctx: ShipmentEmailContext): string {
       return "Shipment ETA revised";
     case "timeline":
       return "Timeline milestone logged";
+    case "updated":
+      return "Shipment details updated";
     case "status":
       return copyForStatus("admin", ctx.shipment.status).headline;
     default:
@@ -93,13 +101,15 @@ function headlineForAdmin(ctx: ShipmentEmailContext): string {
 function bodyForAdmin(ctx: ShipmentEmailContext): string {
   switch (ctx.kind) {
     case "created":
-      return "Review origin/destination, recipient email, and opening status in admin.";
+      return "Review sender, recipient, lane, and opening status in admin.";
     case "location":
       return ctx.shipment.currentLocation || ctx.eventLocation || "Location updated in operations.";
     case "eta":
       return `ETA changed from ${ctx.previousEta ?? "TBC"} to ${ctx.shipment.eta ?? "TBC"}.`;
     case "timeline":
       return ctx.eventMessage || "A timeline event was recorded.";
+    case "updated":
+      return "Shipment record metadata or party details were updated.";
     case "status": {
       const prev = ctx.previousStatus
         ? `Previous status: ${formatStatusLabel(ctx.previousStatus)}. `
@@ -112,7 +122,7 @@ function bodyForAdmin(ctx: ShipmentEmailContext): string {
 }
 
 function toneForContext(ctx: ShipmentEmailContext): EmailTone {
-  if (ctx.kind === "status" || ctx.shipment.status.toUpperCase() === "EXCEPTION") {
+  if (ctx.kind === "status" || ctx.shipment.status.toUpperCase() === "EXCEPTION" || ctx.shipment.status.toUpperCase() === "ON_HOLD") {
     return toneForStatus(ctx.shipment.status);
   }
   if (ctx.kind === "eta") return "warning";
@@ -147,7 +157,9 @@ function HeaderMeta({ status, trackingNumber }: { status: string; trackingNumber
 }
 
 function ShipmentBody({ ctx, isAdmin }: { ctx: ShipmentEmailContext; isAdmin: boolean }) {
-  const isException = ctx.shipment.status.toUpperCase() === "EXCEPTION";
+  const isException =
+    ctx.shipment.status.toUpperCase() === "EXCEPTION" ||
+    ctx.shipment.status.toUpperCase() === "ON_HOLD";
   const tone = toneForStatus(ctx.shipment.status);
   const accentColor =
     tone === "success"
@@ -164,18 +176,27 @@ function ShipmentBody({ ctx, isAdmin }: { ctx: ShipmentEmailContext; isAdmin: bo
   if (ctx.shipment.currentLocation) {
     extra.push({ label: "Current location", value: ctx.shipment.currentLocation });
   }
+  if (ctx.shipment.senderName || ctx.shipment.senderEmail) {
+    extra.push({
+      label: "Sender",
+      value: [ctx.shipment.senderName, ctx.shipment.senderEmail].filter(Boolean).join(" · ")
+    });
+  }
+  if (ctx.shipment.recipientName || ctx.shipment.recipientEmail) {
+    extra.push({
+      label: "Recipient",
+      value: [ctx.shipment.recipientName, ctx.shipment.recipientEmail].filter(Boolean).join(" · ")
+    });
+  }
 
   return (
     <>
       <RouteCard origin={ctx.shipment.origin} destination={ctx.shipment.destination} />
       <ProgressBar progress={ctx.shipment.progress} accent={accentColor} />
       {ctx.eventMessage ? <Callout title="Latest event" body={ctx.eventMessage} /> : null}
-      {isAdmin && ctx.shipment.recipientEmail ? (
-        <Callout title="Recipient email" body={ctx.shipment.recipientEmail} />
-      ) : null}
       {isException ? (
         <Callout
-          title="Exception"
+          title={ctx.shipment.status.toUpperCase() === "ON_HOLD" ? "Shipment on hold" : "Exception"}
           body={isAdmin ? bodyForAdmin(ctx) : bodyForCustomer(ctx)}
           tone="danger"
         />
@@ -207,7 +228,19 @@ function ShipmentBody({ ctx, isAdmin }: { ctx: ShipmentEmailContext; isAdmin: bo
   );
 }
 
-export function CustomerShipmentEmail({ ctx }: { ctx: ShipmentEmailContext }) {
+export function CustomerShipmentEmail({
+  ctx,
+  roleLabel = "Tracking"
+}: {
+  ctx: ShipmentEmailContext;
+  roleLabel?: "Sender" | "Recipient" | "Tracking";
+}) {
+  const roleNote =
+    roleLabel === "Sender"
+      ? "Sent to you as the shipment sender. "
+      : roleLabel === "Recipient"
+        ? "Sent to you as the shipment recipient. "
+        : "";
   return (
     <NecoEmailLayout
       preview={`${ctx.shipment.trackingNumber} — ${headlineForCustomer(ctx)}`}
@@ -215,7 +248,7 @@ export function CustomerShipmentEmail({ ctx }: { ctx: ShipmentEmailContext }) {
       tone={toneForContext(ctx)}
       eyebrow={customerEyebrow(ctx)}
       headline={headlineForCustomer(ctx)}
-      subhead={bodyForCustomer(ctx)}
+      subhead={`${roleNote}${bodyForCustomer(ctx)}`}
       headerMeta={<HeaderMeta status={ctx.shipment.status} trackingNumber={ctx.shipment.trackingNumber} />}
     >
       <ShipmentBody ctx={ctx} isAdmin={false} />
@@ -250,6 +283,8 @@ export function customerShipmentSubject(ctx: ShipmentEmailContext): string {
       return `ETA revised — ${tn}`;
     case "timeline":
       return `Shipment milestone — ${tn}`;
+    case "updated":
+      return `Shipment details updated — ${tn}`;
     case "status":
       return `${tn} is now ${formatStatusLabel(ctx.shipment.status)}`;
     default:
@@ -259,7 +294,10 @@ export function customerShipmentSubject(ctx: ShipmentEmailContext): string {
 
 export function adminShipmentSubject(ctx: ShipmentEmailContext): string {
   const tn = ctx.shipment.trackingNumber;
-  const urgent = ctx.shipment.status.toUpperCase() === "EXCEPTION" ? "⚠ " : "";
+  const urgent =
+    ctx.shipment.status.toUpperCase() === "EXCEPTION" || ctx.shipment.status.toUpperCase() === "ON_HOLD"
+      ? "⚠ "
+      : "";
   switch (ctx.kind) {
     case "created":
       return `${urgent}[Admin] New shipment ${tn}`;
@@ -269,6 +307,8 @@ export function adminShipmentSubject(ctx: ShipmentEmailContext): string {
       return `${urgent}[Admin] ETA changed — ${tn}`;
     case "timeline":
       return `${urgent}[Admin] Timeline event — ${tn}`;
+    case "updated":
+      return `${urgent}[Admin] Shipment updated — ${tn}`;
     case "status":
       return `${urgent}[Admin] ${tn} → ${formatStatusLabel(ctx.shipment.status)}`;
     default:

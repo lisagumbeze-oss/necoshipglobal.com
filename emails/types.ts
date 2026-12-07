@@ -8,6 +8,8 @@ export interface ShipmentEmailData {
   serviceType: string;
   eta: string | null;
   progress: number;
+  senderName?: string | null;
+  senderEmail?: string | null;
   recipientName: string | null;
   recipientEmail: string | null;
   itemName: string | null;
@@ -23,7 +25,38 @@ export interface ContactEmailData {
   message: string;
 }
 
-export type ShipmentEmailKind = "created" | "status" | "location" | "eta" | "timeline";
+export interface QuoteEmailData {
+  reference: string;
+  originCountry: string;
+  originCity: string;
+  destinationCountry: string;
+  destinationCity: string;
+  shippingMethod: string;
+  weightKg: number;
+  lengthCm?: number;
+  widthCm?: number;
+  heightCm?: number;
+  quantity?: number;
+  commodity?: string | null;
+  declaredValueUsd?: number;
+  contactName: string;
+  contactEmail: string;
+  notes?: string | null;
+}
+
+export interface PickupEmailData {
+  reference: string;
+  trackingNumber?: string | null;
+  address: string;
+  contactName: string;
+  phone?: string | null;
+  email: string;
+  windowStart: string;
+  windowEnd: string;
+  notes?: string | null;
+}
+
+export type ShipmentEmailKind = "created" | "status" | "location" | "eta" | "timeline" | "updated";
 
 export interface ShipmentEmailContext {
   shipment: ShipmentEmailData;

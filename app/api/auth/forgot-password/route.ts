@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createVerificationToken } from "@/lib/auth-tokens";
 import { findUserByEmail } from "@/lib/repository/users";
-import { sendEmail } from "@/lib/services/email";
+import { sendPasswordResetEmail } from "@/lib/services/shipment-notifications";
 import { jsonError, jsonOk } from "@/lib/api";
 import { allowDevSecretLeakage, isProductionRuntime } from "@/lib/runtime";
 import { DatabaseUnavailableError } from "@/lib/db";
@@ -41,11 +41,7 @@ export async function POST(request: Request) {
       ttlMinutes: 30,
       tokenLength: 6
     });
-    await sendEmail({
-      to: user.email,
-      subject: "Reset your NecoShip password",
-      html: `<p>Your password reset code is <strong>${token}</strong>.</p>`
-    });
+    await sendPasswordResetEmail({ email: user.email, code: token });
     return jsonOk({
       sent: true,
       ...(allowDevSecretLeakage() ? { devCode: token } : {})
