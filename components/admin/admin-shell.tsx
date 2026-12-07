@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Input, SearchField } from "@/components/design-system/ui";
 import { NotificationPanel } from "@/components/admin/notification-panel";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { hasPermission, type Permission } from "@/lib/rbac";
-import { Search, Shield, X } from "lucide-react";
+import { LogOut, Search, Shield, X } from "lucide-react";
 import {
   AccountMenu,
   ShellBottomNav,
@@ -133,8 +133,16 @@ export function AdminShell({
         <BrandLogo variant="lockup-on-dark" size="sm" />
       </ShellSidebarBrand>
       <ShellNavGroups groups={groups} label="Super administrator" tone="dark" />
-      <div className="border-t border-white/10 p-4 text-xs text-slate-400">
-        Nav visibility uses trusted session role. API authorization remains mandatory.
+      <div className="space-y-3 border-t border-white/10 p-4 text-xs text-slate-400">
+        <p>Nav visibility uses trusted session role. API authorization remains mandatory.</p>
+        <button
+          type="button"
+          onClick={() => void signOut({ callbackUrl: "/login" })}
+          className="focus-ring inline-flex w-full items-center justify-center gap-2 rounded-input border border-white/15 bg-white/5 px-3 py-2 text-sm font-medium text-white transition hover:bg-white/10"
+        >
+          <LogOut size={15} aria-hidden />
+          Log out
+        </button>
       </div>
     </>
   );

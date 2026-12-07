@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/design-system/ui";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
 
 export type ShellNavItem = {
   label: string;
@@ -327,11 +328,13 @@ export function ShellContent({ children, className }: { children: ReactNode; cla
 export function AccountMenu({
   label,
   description,
-  items
+  items,
+  showLogout = true
 }: {
   label: string;
   description?: string;
   items: { href: string; label: string }[];
+  showLogout?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -386,6 +389,23 @@ export function AccountMenu({
               {item.label}
             </Link>
           ))}
+          {showLogout ? (
+            <>
+              <div className="my-1 border-t border-ns-border" />
+              <button
+                type="button"
+                role="menuitem"
+                className="focus-ring flex w-full items-center gap-2 rounded-input px-3 py-2 text-left text-sm font-medium text-brand-danger hover:bg-red-50"
+                onClick={() => {
+                  setOpen(false);
+                  void signOut({ callbackUrl: "/login" });
+                }}
+              >
+                <LogOut size={15} aria-hidden />
+                Log out
+              </button>
+            </>
+          ) : null}
         </div>
       ) : null}
     </div>
