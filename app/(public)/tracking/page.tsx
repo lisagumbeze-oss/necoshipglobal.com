@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Badge, Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
 import { LiveMap, MapErrorBoundary, MapLayersControl, useMapLayerPrefs } from "@/components/maps";
-import { RecipientActionsPanel } from "@/components/recipient/recipient-actions-panel";
 import { ShipmentDetailsDialog } from "@/components/public/shipment-details-dialog";
 import { buildTrackingGeo } from "@/lib/maps/tracking-geo";
 import type { TrackingShipmentDto } from "@/lib/maps/serialize-tracking";
@@ -41,7 +40,6 @@ async function fetchTracking(ids: string[]) {
 
 function TrackingContent() {
   const searchParams = useSearchParams();
-  const recipientToken = searchParams.get("token");
   const [trackingQuery, setTrackingQuery] = useState("");
   const [searched, setSearched] = useState(false);
   const [formatError, setFormatError] = useState("");
@@ -287,10 +285,6 @@ function TrackingContent() {
                   />
                 </div>
               </Card>
-              <RecipientActionsPanel
-                token={recipientToken || primary.recipientToken}
-                trackingNumber={primary.trackingNumber}
-              />
               <Card className="space-y-3 text-sm text-slate-600">
                 <p className="font-semibold text-brand-navy">Need help?</p>
                 <p>If status looks incomplete, contact support with your tracking number.</p>
