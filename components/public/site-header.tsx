@@ -84,12 +84,6 @@ export function SiteHeader() {
           >
             Get a Quote
           </Link>
-          <Link
-            href={"/login" as never}
-            className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button bg-brand-navy px-3 text-sm font-semibold text-white hover:bg-brand-navy-800"
-          >
-            Staff login
-          </Link>
         </div>
 
         <button
@@ -143,13 +137,6 @@ export function SiteHeader() {
                 className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button bg-brand-yellow px-3 text-sm font-semibold text-brand-navy"
               >
                 Get a Quote
-              </Link>
-              <Link
-                href={"/login" as never}
-                onClick={close}
-                className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button bg-brand-navy px-3 text-sm font-semibold text-white"
-              >
-                Staff login
               </Link>
             </div>
           </div>
