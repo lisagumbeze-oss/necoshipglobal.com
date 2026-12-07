@@ -38,63 +38,20 @@ const adminNavCatalog: AdminNavGroup[] = [
       { label: "Admin overview", href: "/admin/dashboard", exact: true, permission: "reporting.view" },
       { label: "Live operations map", href: "/admin/live-operations", permission: "shipments.view" },
       { label: "3D network globe", href: "/admin/globe", permission: "shipments.view" },
-      { label: "Cost calculator", href: "/admin/calculator", permission: "pricing.view" },
-      { label: "Ops assistant", href: "/admin/chat", permission: "shipments.view" },
-      { label: "Mobile companion", href: "/admin/mobile", permission: "admin.access" },
-      { label: "Reports & analytics", href: "/admin/reports", permission: "reporting.view" }
-    ]
-  },
-  {
-    title: "Logistics operations",
-    items: [
-      { label: "Ops shipments", href: "/admin/operations/shipments", permission: "shipments.view" },
-      { label: "Ops exceptions", href: "/admin/operations/exceptions", permission: "shipments.view" },
-      { label: "Ops activities", href: "/admin/operations/activities", permission: "shipments.view" },
-      { label: "Ops reports", href: "/admin/operations/reports", permission: "reporting.view" },
-      { label: "Dispatch queue", href: "/admin/dispatch/queue", permission: "dispatch.view" },
-      { label: "Dispatch routes", href: "/admin/dispatch/routes", permission: "dispatch.view" },
-      { label: "Fleet vehicles", href: "/admin/fleet/vehicles", permission: "fleet.view" },
-      { label: "Fleet drivers", href: "/admin/fleet/drivers", permission: "fleet.view" },
-      { label: "Warehouses", href: "/admin/warehouses", permission: "warehouse.view" },
-      { label: "Deliveries", href: "/admin/deliveries", permission: "dispatch.view" }
+      { label: "Cost calculator", href: "/admin/calculator", permission: "pricing.view" }
     ]
   },
   {
     title: "Operational administration",
     items: [
-      { label: "Shipments", href: "/admin/shipments", permission: "shipments.view" },
-      { label: "Services", href: "/admin/services", permission: "shipments.view" },
-      { label: "Locations", href: "/admin/locations", permission: "shipments.view" },
-      { label: "Exceptions", href: "/admin/exceptions", permission: "shipments.view" },
-      { label: "Warehouse (legacy)", href: "/admin/warehouse", permission: "warehouse.view" },
-      { label: "Claims", href: "/admin/claims", permission: "support.manage" },
-      { label: "Support desk", href: "/admin/support-desk", permission: "support.manage" }
+      { label: "Shipments", href: "/admin/shipments", permission: "shipments.view" }
     ]
   },
   {
     title: "Corporate management",
     items: [
       { label: "Customers", href: "/admin/customers", permission: "customers.view" },
-      { label: "Organizations", href: "/admin/organizations", permission: "customers.view" },
-      { label: "Staff directory", href: "/admin/staff", permission: "staff.view" },
-      { label: "Role catalogue", href: "/admin/roles", permission: "staff.view" },
-      { label: "Permissions matrix", href: "/admin/permissions", permission: "staff.view" },
-      { label: "Shipping rates", href: "/admin/shipping-rates", permission: "pricing.view" },
-      { label: "Rate approvals", href: "/admin/rate-approvals", permission: "pricing.manage" },
-      { label: "Contracts", href: "/admin/contracts", permission: "pricing.view" },
-      { label: "Content", href: "/admin/content", permission: "content.view" },
       { label: "Notifications", href: "/admin/notifications", permission: "admin.access" }
-    ]
-  },
-  {
-    title: "Financial administration",
-    items: [
-      { label: "Finance dashboard", href: "/admin/finance", permission: "finance.view" },
-      { label: "Accounts receivable", href: "/admin/invoices", permission: "finance.view" },
-      { label: "Payments", href: "/admin/payments", permission: "finance.view" },
-      { label: "Credit accounts", href: "/admin/credit-accounts", permission: "finance.view" },
-      { label: "Refunds", href: "/admin/refunds", permission: "finance.view" },
-      { label: "Reconciliation", href: "/admin/reconciliation", permission: "finance.manage" }
     ]
   },
   {
@@ -126,10 +83,10 @@ function filterAdminNav(staffRole: string | null | undefined): ShellNavGroup[] {
 
 const bottomItems = [
   { label: "Home", href: "/admin/dashboard", exact: true },
-  { label: "Dispatch", href: "/admin/dispatch/queue" },
-  { label: "Fleet", href: "/admin/fleet/vehicles" },
-  { label: "Finance", href: "/admin/finance" },
-  { label: "Reports", href: "/admin/reports" }
+  { label: "Shipments", href: "/admin/shipments" },
+  { label: "Live Map", href: "/admin/live-operations" },
+  { label: "Customers", href: "/admin/customers" },
+  { label: "Settings", href: "/admin/settings" }
 ];
 
 export function AdminShell({
@@ -213,7 +170,6 @@ export function AdminShell({
                 description={staffRole ? String(staffRole) : "Administrator"}
                 items={[
                   { href: "/admin/settings", label: "Settings" },
-                  { href: "/admin/staff", label: "Staff directory" },
                   { href: "/admin/audit-logs", label: "Audit logs" },
                   { href: "/admin/notifications", label: "Notifications" }
                 ]}

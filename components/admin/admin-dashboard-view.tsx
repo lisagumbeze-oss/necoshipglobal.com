@@ -102,9 +102,9 @@ export function AdminDashboardView() {
             <ButtonLink href="/admin/shipments/create" variant="secondary">
               New shipment
             </ButtonLink>
-            <ButtonLink href="/admin/finance">Finance</ButtonLink>
-            <ButtonLink href="/admin/reports" variant="ghost">
-              Reports
+            <ButtonLink href="/admin/shipments">Shipments</ButtonLink>
+            <ButtonLink href="/admin/live-operations" variant="ghost">
+              Live map
             </ButtonLink>
           </>
         }
@@ -169,14 +169,14 @@ export function AdminDashboardView() {
             </li>
           </ul>
           <div className="flex flex-wrap gap-3">
-            <Link href={"/admin/claims" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
-              Claims
-            </Link>
-            <Link href={"/admin/support-desk" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
-              Support
-            </Link>
             <Link href={"/admin/shipments" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
               Shipments
+            </Link>
+            <Link href={"/admin/customers" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
+              Customers
+            </Link>
+            <Link href={"/admin/live-operations" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
+              Live map
             </Link>
           </div>
         </Card>
@@ -209,8 +209,8 @@ export function AdminDashboardView() {
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="ns-card-title">Exception & hold summary</h2>
-            <Link href={"/admin/exceptions" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
-              Exceptions
+            <Link href={"/admin/shipments" as never} className="text-sm font-semibold text-brand-navy hover:underline dark:text-brand-yellow">
+              View shipments
             </Link>
           </div>
           {kpis.exceptionShipments.length === 0 ? (
