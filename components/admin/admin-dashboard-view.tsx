@@ -102,17 +102,17 @@ export function AdminDashboardView() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Customers" value={kpis.customers} hint="Registered customer accounts" tone="info" icon={<Users size={18} aria-hidden />} />
-        <KpiCard label="Organizations" value={kpis.organizations} hint="Corporate accounts" tone="info" icon={<Building2 size={18} aria-hidden />} />
-        <KpiCard label="Active staff" value={kpis.staffActive} hint="Staff accounts in database" tone="success" />
-        <KpiCard label="Total shipments" value={kpis.shipments} hint="Database shipment records" tone="info" icon={<Package size={18} aria-hidden />} />
+        <KpiCard label="Customers" value={kpis.customers} hint="Registered customer accounts" tone="info" href="/admin/customers" icon={<Users size={18} aria-hidden />} />
+        <KpiCard label="Organizations" value={kpis.organizations} hint="Corporate accounts" tone="info" href="/admin/organizations" icon={<Building2 size={18} aria-hidden />} />
+        <KpiCard label="Active staff" value={kpis.staffActive} hint="Staff accounts in database" tone="success" href="/admin/staff" />
+        <KpiCard label="Total shipments" value={kpis.shipments} hint="Database shipment records" tone="info" href="/admin/shipments" icon={<Package size={18} aria-hidden />} />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Open exceptions" value={kpis.exceptions} hint="Exception & hold shipments" tone="danger" icon={<ShieldAlert size={18} aria-hidden />} />
-        <KpiCard label="Open claims" value={kpis.openClaims} hint="Submitted or under review" tone="warning" icon={<FileWarning size={18} aria-hidden />} />
-        <KpiCard label="Open tickets" value={kpis.activeTickets} hint="Active support queue" tone="warning" />
-        <KpiCard label="Delivered" value={kpis.delivered} hint="Completed deliveries" tone="success" />
+        <KpiCard label="Open exceptions" value={kpis.exceptions} hint="Exception & hold shipments" tone="danger" href="/admin/operations/exceptions" icon={<ShieldAlert size={18} aria-hidden />} />
+        <KpiCard label="Open claims" value={kpis.openClaims} hint="Submitted or under review" tone="warning" href="/admin/claims" icon={<FileWarning size={18} aria-hidden />} />
+        <KpiCard label="Open tickets" value={kpis.activeTickets} hint="Active support queue" tone="warning" href="/admin/support-desk" />
+        <KpiCard label="Delivered" value={kpis.delivered} hint="Completed deliveries" tone="success" href="/admin/deliveries/completed" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">

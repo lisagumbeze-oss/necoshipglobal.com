@@ -238,6 +238,7 @@ export function KpiCard({
   hint,
   tone = "default",
   icon,
+  href,
   className
 }: {
   label: string;
@@ -245,6 +246,7 @@ export function KpiCard({
   hint?: ReactNode;
   tone?: StatusTone;
   icon?: ReactNode;
+  href?: string;
   className?: string;
 }) {
   const accent =
@@ -258,8 +260,15 @@ export function KpiCard({
             ? "border-l-brand-info"
             : "border-l-brand-yellow";
 
-  return (
-    <Card className={cn("border-l-4", accent, className)}>
+  const card = (
+    <Card
+      className={cn(
+        "h-full border-l-4",
+        accent,
+        href && "cursor-pointer transition duration-fast ease-ns group-hover:-translate-y-0.5 group-hover:shadow-card",
+        className
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="ns-meta font-medium uppercase tracking-wide">{label}</p>
@@ -270,6 +279,16 @@ export function KpiCard({
       </div>
     </Card>
   );
+
+  if (href) {
+    return (
+      <Link href={href as never} className="focus-ring group block h-full rounded-card">
+        {card}
+      </Link>
+    );
+  }
+
+  return card;
 }
 
 /* -------------------------------------------------------------------------- */

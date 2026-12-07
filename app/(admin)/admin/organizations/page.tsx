@@ -11,10 +11,8 @@ type OrgRow = {
   name: string;
   accountType: string;
   billingEmail: string;
-  creditLimitUsd: number | null;
   memberCount: number;
   shipmentCount: number;
-  totalRevenueUsd: number;
   createdAt: string;
 };
 
@@ -59,7 +57,7 @@ export default function AdminOrganizationsPage() {
           className="mt-1"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Name, billing email, type…"
+          placeholder="Name, contact email, type…"
         />
       </Card>
 
@@ -69,24 +67,22 @@ export default function AdminOrganizationsPage() {
             <tr>
               <th className="px-4 py-3">Company</th>
               <th className="px-4 py-3">Account type</th>
-              <th className="px-4 py-3">Billing email</th>
+              <th className="px-4 py-3">Contact email</th>
               <th className="px-4 py-3">Members</th>
               <th className="px-4 py-3">Shipments</th>
-              <th className="px-4 py-3">Credit limit</th>
-              <th className="px-4 py-3">Revenue</th>
               <th className="px-4 py-3" />
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                   Loading organizations…
                 </td>
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-slate-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                   No corporate organizations registered in the database.
                 </td>
               </tr>
@@ -100,10 +96,6 @@ export default function AdminOrganizationsPage() {
                   <td className="px-4 py-3">{o.billingEmail}</td>
                   <td className="px-4 py-3">{o.memberCount}</td>
                   <td className="px-4 py-3">{o.shipmentCount}</td>
-                  <td className="px-4 py-3">
-                    {o.creditLimitUsd != null ? `$${o.creditLimitUsd.toLocaleString()}` : "—"}
-                  </td>
-                  <td className="px-4 py-3">${o.totalRevenueUsd.toLocaleString()}</td>
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/organizations/${o.id}` as never}

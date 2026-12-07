@@ -12,7 +12,6 @@ type OrgDetail = {
   name: string;
   accountType: string;
   billingEmail?: string | null;
-  creditLimitCents?: number | null;
   members: Array<{
     id: string;
     role: string;
@@ -78,20 +77,14 @@ export default function AdminOrganizationDetailPage() {
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card className="space-y-1 p-4">
           <p className="text-[11px] font-semibold uppercase text-slate-500">Account type</p>
           <p className="font-semibold text-brand-navy">{org.accountType}</p>
         </Card>
         <Card className="space-y-1 p-4">
-          <p className="text-[11px] font-semibold uppercase text-slate-500">Billing email</p>
+          <p className="text-[11px] font-semibold uppercase text-slate-500">Contact email</p>
           <p className="font-semibold text-brand-navy">{org.billingEmail || "—"}</p>
-        </Card>
-        <Card className="space-y-1 p-4">
-          <p className="text-[11px] font-semibold uppercase text-slate-500">Credit limit</p>
-          <p className="font-semibold text-brand-navy">
-            {org.creditLimitCents != null ? `$${Math.round(org.creditLimitCents / 100).toLocaleString()}` : "Not set"}
-          </p>
         </Card>
         <Card className="space-y-1 p-4">
           <p className="text-[11px] font-semibold uppercase text-slate-500">Members</p>

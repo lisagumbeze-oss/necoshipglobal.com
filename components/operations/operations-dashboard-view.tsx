@@ -132,22 +132,23 @@ export function OperationsDashboardView() {
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Active shipments" value={kpis.activeShipments} tone="info" icon={<Package size={18} aria-hidden />} />
-        <KpiCard label="In transit" value={kpis.inTransit} tone="warning" />
-        <KpiCard label="Exceptions & holds" value={kpis.exceptions} tone="danger" icon={<AlertTriangle size={18} aria-hidden />} />
+        <KpiCard label="Active shipments" value={kpis.activeShipments} tone="info" href="/admin/operations/shipments" icon={<Package size={18} aria-hidden />} />
+        <KpiCard label="In transit" value={kpis.inTransit} tone="warning" href="/admin/operations/shipments" />
+        <KpiCard label="Exceptions & holds" value={kpis.exceptions} tone="danger" href="/admin/operations/exceptions" icon={<AlertTriangle size={18} aria-hidden />} />
         <KpiCard
           label="Drivers on duty"
           value={`${onDutyDrivers}/${drivers.length}`}
           tone="success"
+          href="/admin/fleet/drivers"
           icon={<Truck size={18} aria-hidden />}
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Total shipments" value={kpis.shipments} tone="info" />
-        <KpiCard label="Warehouse facilities" value={warehouse.locations.length} tone="warning" icon={<Warehouse size={18} aria-hidden />} />
-        <KpiCard label="Warehouse movements" value={warehouse.movements.length} tone="default" />
-        <KpiCard label="Open claims" value={kpis.openClaims} tone="default" />
+        <KpiCard label="Total shipments" value={kpis.shipments} tone="info" href="/admin/shipments" />
+        <KpiCard label="Warehouse facilities" value={warehouse.locations.length} tone="warning" href="/admin/warehouses/locations" icon={<Warehouse size={18} aria-hidden />} />
+        <KpiCard label="Warehouse movements" value={warehouse.movements.length} tone="default" href="/admin/warehouse" />
+        <KpiCard label="Open claims" value={kpis.openClaims} tone="default" href="/admin/claims" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_0.9fr]">
