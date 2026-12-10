@@ -1,0 +1,21 @@
+# NecoShip Global (NECO)
+
+> NecoShip Global is an international shipping and logistics company operating primarily across Europe and the United Kingdom, while coordinating international air freight, ocean freight, road transport, warehousing, and customs clearance worldwide.
+
+- Website: https://www.necoshipglobal.com
+- Support Email: support@necoshipglobal.com
+- Primary Operating Region: Europe and the United Kingdom (core hubs: London UK, Frankfurt Germany, Rotterdam Netherlands, Paris France), with connected international partner gateways worldwide.
+
+## Core Pages
+
+- [Home](https://www.necoshipglobal.com/): Overview of NecoShip Global international shipping services focused on Europe and the UK, plus instant shipment tracking.
+- [About NECO](https://www.necoshipglobal.com/about): Company profile, operating footprint across Europe and the UK, and logistics approach.
+- [Services](https://www.necoshipglobal.com/services): Air freight, ocean freight (FCL/LCL), road transportation, last-mile delivery, freight forwarding, warehousing, customs coordination, and corporate logistics.
+- [Freight Solutions](https://www.necoshipglobal.com/solutions): Mode-specific and industry-specific freight workflows.
+- [Network Coverage](https://www.necoshipglobal.com/coverage): Primary Europe & UK operational hubs alongside international partner gateways.
+- [Shipping Locations](https://www.necoshipglobal.com/locations): Interactive map and directory of gateway hubs.
+- [Get a Quote](https://www.necoshipglobal.com/quote): Structured multi-step quotation request for individual and commercial shipments.
+- [Track Shipment](https://www.necoshipglobal.com/tracking): Real-time shipment status, route map, and event timeline lookup.
+- [FAQ](https://www.necoshipglobal.com/faq): Frequently asked questions on operating regions, quotations, tracking, prohibited items, and corporate accounts.
+- [Blog & Guides](https://www.necoshipglobal.com/blog): Practical customs, Incoterms (DDP vs DAP), HS codes, and packaging guides.
+- [Contact](https://www.necoshipglobal.com/contact): Direct support and corporate sales inquiries.

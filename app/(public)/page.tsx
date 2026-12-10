@@ -1,29 +1,32 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useState, type CSSProperties } from "react";
-import { Button, Card, Input, ButtonLink } from "@/components/design-system/ui";
-import { Search, ArrowRight, CheckCircle2 } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Card, ButtonLink } from "@/components/design-system/ui";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { HOW_SHIPPING_WORKS, PUBLIC_SERVICES, WHY_CHOOSE_NECO } from "@/lib/public-content";
 import { PublicCtaBand, PublicPage, PublicSection } from "@/components/public/public-page";
+import { HeroTrackWidget } from "@/components/public/hero-track-widget";
 import { Reveal } from "@/components/motion/reveal";
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: "International Shipping Focused on Europe & the UK",
+  description:
+    "NecoShip Global is an international shipping company operating primarily across Europe and the United Kingdom — air freight, ocean freight, road haulage, customs coordination, and live tracking.",
+  path: "/",
+  keywords: [
+    "international shipping Europe UK",
+    "UK freight forwarding",
+    "European logistics company",
+    "air freight UK Europe",
+    "ocean freight forwarding",
+    "shipment tracking"
+  ]
+});
 
 export default function HomePage() {
-  const router = useRouter();
-  const [heroTrack, setHeroTrack] = useState("");
-
-  const goTrack = () => {
-    const v = heroTrack.trim();
-    if (!v) {
-      router.push("/tracking" as never);
-      return;
-    }
-    router.push(`/tracking?q=${encodeURIComponent(v)}` as never);
-  };
-
   return (
     <PublicPage>
       {/* UI-19 direction: full-bleed hero, brand-first, dual CTAs — no fabricated ratings/reviews */}
@@ -69,34 +72,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div
-            className="ns-hero-enter mt-10 max-w-xl"
-            style={{ "--ns-delay": "180ms" } as CSSProperties}
-          >
-            <Card className="border border-white/15 bg-white/95 p-4 text-brand-navy shadow-overlay backdrop-blur">
-              <p className="text-sm font-semibold">Track a shipment</p>
-              <p className="ns-meta mt-1">Enter a tracking number to open the tracking workspace.</p>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <div className="relative flex-1">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                    aria-hidden
-                  />
-                  <Input
-                    className="pl-9"
-                    value={heroTrack}
-                    onChange={(e) => setHeroTrack(e.target.value)}
-                    placeholder="Enter tracking number"
-                    aria-label="Enter tracking number"
-                    onKeyDown={(e) => e.key === "Enter" && goTrack()}
-                  />
-                </div>
-                <Button type="button" className="sm:min-w-[7.5rem]" onClick={goTrack}>
-                  Track
-                </Button>
-              </div>
-            </Card>
-          </div>
+          <HeroTrackWidget />
         </div>
       </section>
 

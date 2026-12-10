@@ -1,13 +1,29 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card, ButtonLink } from "@/components/design-system/ui";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 import { Reveal } from "@/components/motion/reveal";
 import { SOLUTIONS } from "@/lib/solutions-data";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: "Freight & Industry Logistics Solutions",
+  description:
+    "Purpose-built air cargo, ocean freight, road last-mile, customs brokerage, and industry logistics solutions across Europe, the UK, and international lanes.",
+  path: "/solutions"
+});
 
 export default function SolutionsPage() {
   return (
     <PublicPage>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Solutions", path: "/solutions" }
+        ])}
+      />
       <PublicSection>
         <PublicPageHeader
           eyebrow="Solutions"

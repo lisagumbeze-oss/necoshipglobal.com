@@ -1,14 +1,33 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { Button, Card, ButtonLink } from "@/components/design-system/ui";
+import { Card, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
 import { PUBLIC_SERVICES } from "@/lib/public-content";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 import { Reveal } from "@/components/motion/reveal";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata, serviceCatalogSchema } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: "International Shipping & Freight Services (Europe & UK)",
+  description:
+    "Explore NecoShip Global air freight, ocean freight, European and UK road haulage, last-mile delivery, freight forwarding, warehousing, customs coordination, and corporate logistics.",
+  path: "/services"
+});
 
 export default function ServicesPage() {
   return (
     <PublicPage>
+      <JsonLd
+        data={[
+          serviceCatalogSchema(),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Services", path: "/services" }
+          ])
+        ]}
+      />
       <PublicSection>
         <PublicPageHeader
           eyebrow="Capabilities"

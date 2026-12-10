@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { ButtonLink } from "@/components/design-system/ui";
 import { PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata, faqPageSchema } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: "Shipping FAQ — Europe, UK & International Logistics",
+  description:
+    "Answers to common questions about NecoShip Global operating regions in Europe and the UK, quotations, shipment tracking, prohibited items, and corporate freight accounts.",
+  path: "/faq"
+});
 
 const faqs = [
   {
@@ -37,6 +47,15 @@ const faqs = [
 export default function FaqPage() {
   return (
     <PublicPage>
+      <JsonLd
+        data={[
+          faqPageSchema(faqs),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "FAQ", path: "/faq" }
+          ])
+        ]}
+      />
       <PublicSection>
         <PublicPageHeader
           eyebrow="Help"

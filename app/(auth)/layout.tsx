@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { RoleSwitcher } from "@/components/auth/role-switcher";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false }
+};
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const showDevChrome = process.env.NODE_ENV !== "production";

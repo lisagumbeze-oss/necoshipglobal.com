@@ -1,13 +1,27 @@
+import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
-import { Button, Card, ButtonLink } from "@/components/design-system/ui";
+import { Card, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 import { Reveal } from "@/components/motion/reveal";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: `About ${BRAND.shortName} — Europe & UK International Shipping`,
+  description: `${BRAND.officialName} is an international shipping and logistics company operating primarily across Europe and the United Kingdom, with structured quotations, customs coordination, and shipment tracking.`,
+  path: "/about"
+});
 
 export default function AboutPage() {
   return (
     <PublicPage>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "About", path: "/about" }
+        ])}
+      />
       <PublicSection>
         <PublicPageHeader
           eyebrow="Company"

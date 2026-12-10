@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -6,9 +7,21 @@ import { Card, ButtonLink } from "@/components/design-system/ui";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 import { Reveal } from "@/components/motion/reveal";
 import { getSolutionBySlug, SOLUTIONS } from "@/lib/solutions-data";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata, solutionServiceSchema } from "@/lib/seo";
 
 export function generateStaticParams() {
   return SOLUTIONS.map((s) => ({ slug: s.slug }));
+}
+
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const solution = getSolutionBySlug(params.slug);
+  if (!solution) return {};
+  return buildMetadata({
+    title: `${solution.title} — Freight Solutions`,
+    description: solution.heroDescription,
+    path: `/solutions/${solution.slug}`
+  });
 }
 
 export default function SolutionDetailPage({ params }: { params: { slug: string } }) {
@@ -19,6 +32,16 @@ export default function SolutionDetailPage({ params }: { params: { slug: string 
 
   return (
     <PublicPage>
+      <JsonLd
+        data={[
+          solutionServiceSchema(solution),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Solutions", path: "/solutions" },
+            { name: solution.title, path: `/solutions/${solution.slug}` }
+          ])
+        ]}
+      />
       <PublicSection>
         <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           <PublicPageHeader

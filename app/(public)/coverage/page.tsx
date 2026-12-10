@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Clock, Globe, Network, Plane, ShieldCheck, Ship, Train, Truck } from "lucide-react";
 import { Card, ButtonLink } from "@/components/design-system/ui";
@@ -5,6 +6,15 @@ import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/co
 import { BranchLocations } from "@/components/public/branch-locations";
 import { Reveal } from "@/components/motion/reveal";
 import { CountUp } from "@/components/motion/count-up";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbSchema, buildMetadata } from "@/lib/seo";
+
+export const metadata: Metadata = buildMetadata({
+  title: "Network Coverage — Europe, UK & International Trade Lanes",
+  description:
+    "NecoShip Global operates primarily across Europe and the United Kingdom with connected air, ocean, rail, and road gateways supporting international shipments worldwide.",
+  path: "/coverage"
+});
 
 const MODES = [
   {
@@ -67,6 +77,12 @@ const PILLARS = [
 export default function CoveragePage() {
   return (
     <PublicPage>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "Home", path: "/" },
+          { name: "Network Coverage", path: "/coverage" }
+        ])}
+      />
       <PublicSection>
         <PublicPageHeader
           eyebrow="Coverage"

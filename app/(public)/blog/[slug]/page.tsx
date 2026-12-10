@@ -1,11 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
 import { blogPosts, getPostBySlug, getRelatedPosts } from "@/lib/blog-posts";
+import { JsonLd } from "@/components/seo/json-ld";
+import { blogPostingSchema, breadcrumbSchema, buildMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return blogPosts.map((p) => ({ slug: p.slug }));
+}
+
+export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
+  const post = getPostBySlug(params.slug);
+  if (!post) return {};
+  return buildMetadata({
+    title: post.title,
+    description: post.excerpt,
+    path: `/blog/${post.slug}`,
+    ogType: "article",
+    publishedTime: post.publishedAt
+  });
 }
 
 export default function BlogArticlePage({ params }: { params: { slug: string } }) {
@@ -16,6 +31,16 @@ export default function BlogArticlePage({ params }: { params: { slug: string } }
 
   return (
     <main className="min-h-screen bg-brand-surface px-4 py-10 md:px-8">
+      <JsonLd
+        data={[
+          blogPostingSchema(post),
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: `/blog/${post.slug}` }
+          ])
+        ]}
+      />
       <article className="mx-auto max-w-3xl">
         <p className="text-xs text-slate-500">
           <Link href="/blog" className="text-brand-navy underline">
