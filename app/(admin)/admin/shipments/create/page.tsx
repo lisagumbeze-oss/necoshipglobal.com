@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Plane, Ship, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, Check, Plane, Ship, Truck } from "lucide-react";
 import { Button, Card, Input } from "@/components/design-system/ui";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { apiFetch } from "@/lib/client-api";
@@ -24,7 +24,7 @@ export default function AdminCreateShipmentPage() {
   const [error, setError] = useState("");
 
   const [form, setForm] = useState({
-    origin: "Los Angeles, US",
+    origin: "London, UK",
     destination: "Frankfurt, DE",
     senderName: "",
     senderPhone: "",
@@ -40,8 +40,23 @@ export default function AdminCreateShipmentPage() {
     weightKg: "12.5",
     lengthCm: "40",
     widthCm: "30",
-    heightCm: "25"
+    heightCm: "25",
+    pickupDateTime: "",
+    shippingDateTime: "",
+    estimatedDeliveryDateTime: ""
   });
+
+  const toIsoOrUndefined = (localValue: string): string | undefined => {
+    if (!localValue.trim()) return undefined;
+    const d = new Date(localValue);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+  };
+
+  const formatLocalPreview = (localValue: string, fallback: string): string => {
+    if (!localValue.trim()) return fallback;
+    const d = new Date(localValue);
+    return Number.isNaN(d.getTime()) ? fallback : d.toLocaleString();
+  };
 
   const update = (key: keyof typeof form, value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -103,7 +118,10 @@ export default function AdminCreateShipmentPage() {
         weightKg: Number(form.weightKg),
         lengthCm: Number(form.lengthCm) || undefined,
         widthCm: Number(form.widthCm) || undefined,
-        heightCm: Number(form.heightCm) || undefined
+        heightCm: Number(form.heightCm) || undefined,
+        pickedUpAt: toIsoOrUndefined(form.pickupDateTime),
+        shippedAt: toIsoOrUndefined(form.shippingDateTime),
+        eta: toIsoOrUndefined(form.estimatedDeliveryDateTime)
       })
     });
     setSubmitting(false);
@@ -297,6 +315,53 @@ export default function AdminCreateShipmentPage() {
                 </div>
               </div>
             </div>
+
+            <div className="space-y-3 border-t border-ns-border pt-4">
+              <div className="flex items-center gap-2">
+                <CalendarClock size={16} className="text-brand-navy" aria-hidden />
+                <p className="text-xs font-bold uppercase tracking-wider text-brand-navy">
+                  Schedule &amp; Timestamps
+                </p>
+              </div>
+              <p className="text-xs text-slate-500">
+                Set the pickup, shipping, and estimated delivery dates and times. Leave blank to use default booking timestamps.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500" htmlFor="pickup-datetime">
+                    Pickup date &amp; time
+                  </label>
+                  <Input
+                    id="pickup-datetime"
+                    type="datetime-local"
+                    value={form.pickupDateTime}
+                    onChange={(e) => update("pickupDateTime", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500" htmlFor="shipping-datetime">
+                    Shipping date &amp; time
+                  </label>
+                  <Input
+                    id="shipping-datetime"
+                    type="datetime-local"
+                    value={form.shippingDateTime}
+                    onChange={(e) => update("shippingDateTime", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold uppercase text-slate-500" htmlFor="eta-datetime">
+                    Estimated delivery date &amp; time
+                  </label>
+                  <Input
+                    id="eta-datetime"
+                    type="datetime-local"
+                    value={form.estimatedDeliveryDateTime}
+                    onChange={(e) => update("estimatedDeliveryDateTime", e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         ) : null}
 
@@ -310,7 +375,10 @@ export default function AdminCreateShipmentPage() {
               <p><span className="text-slate-500">Recipient:</span> {form.recipientName} {form.recipientEmail ? `(${form.recipientEmail})` : ""}</p>
               <p><span className="text-slate-500">Item:</span> {form.itemName}</p>
               <p><span className="text-slate-500">Service:</span> {form.serviceType.replaceAll("_", " ")} · {form.carrier}</p>
-              <p><span className="text-slate-500">Weight & Dims:</span> {form.weightKg} kg · {form.lengthCm}×{form.widthCm}×{form.heightCm} cm</p>
+              <p><span className="text-slate-500">Weight &amp; Dims:</span> {form.weightKg} kg · {form.lengthCm}×{form.widthCm}×{form.heightCm} cm</p>
+              <p><span className="text-slate-500">Pickup date &amp; time:</span> {formatLocalPreview(form.pickupDateTime, "Not set")}</p>
+              <p><span className="text-slate-500">Shipping date &amp; time:</span> {formatLocalPreview(form.shippingDateTime, "Now (on booking)")}</p>
+              <p><span className="text-slate-500">Estimated delivery:</span> {formatLocalPreview(form.estimatedDeliveryDateTime, "Auto (+3 days)")}</p>
             </div>
           </div>
         ) : null}

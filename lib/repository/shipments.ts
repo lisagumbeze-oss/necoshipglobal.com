@@ -247,6 +247,9 @@ export async function bookShipment(input: {
   liquids?: boolean;
   signatureRequired?: boolean;
   costCenterCode?: string;
+  pickedUpAt?: string;
+  shippedAt?: string;
+  eta?: string;
   schedulePickupWindow?: { start: string; end: string };
   payWithWallet?: boolean;
   paymentIntentId?: string;
@@ -314,6 +317,17 @@ export async function bookShipment(input: {
   }
 
   const now = new Date().toISOString();
+  const parseOptionalIso = (raw?: string): string | null => {
+    if (!raw || !raw.trim()) return null;
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  };
+  const shippedAtIso = parseOptionalIso(input.shippedAt) ?? now;
+  const pickedUpAtIso = parseOptionalIso(input.pickedUpAt);
+  const etaIso =
+    parseOptionalIso(input.eta) ??
+    new Date(new Date(shippedAtIso).getTime() + 1000 * 60 * 60 * 24 * 3).toISOString();
+
   const shipment: MemoryShipment = {
     id: `shp_${Date.now()}`,
     trackingNumber,
@@ -350,8 +364,8 @@ export async function bookShipment(input: {
     promoCode: input.promoCode ?? null,
     labelUrl: stored.url,
     labelZpl: label.labelZpl ?? null,
-    eta: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3).toISOString(),
-    pickedUpAt: null,
+    eta: etaIso,
+    pickedUpAt: pickedUpAtIso,
     deliveredAt: null,
     recipientToken,
     isReturn: false,
@@ -365,7 +379,7 @@ export async function bookShipment(input: {
     guestEmail: input.guestEmail ?? null,
     quoteId: input.quoteId ?? null,
     labelProvider: label.provider,
-    createdAt: now,
+    createdAt: shippedAtIso,
     updatedAt: now
   };
 
@@ -384,7 +398,7 @@ export async function bookShipment(input: {
       location: input.origin,
       lat: null,
       lng: null,
-      occurredAt: now
+      occurredAt: shippedAtIso
     };
     memoryStore.events.push(event);
     const labelFilename =
@@ -510,6 +524,8 @@ export async function bookShipment(input: {
           labelUrl: stored.url,
           labelZpl: label.labelZpl,
           eta: shipment.eta ? new Date(shipment.eta) : undefined,
+          pickedUpAt: pickedUpAtIso ? new Date(pickedUpAtIso) : undefined,
+          createdAt: new Date(shippedAtIso),
           recipientToken,
           carbonKg: shipment.carbonKg ?? undefined,
           hazmat: shipment.hazmat,
@@ -521,7 +537,8 @@ export async function bookShipment(input: {
               status: "LABEL_CREATED",
               code: "LABEL",
               description: "Shipping label created",
-              location: input.origin
+              location: input.origin,
+              occurredAt: new Date(shippedAtIso)
             }
           }
         }

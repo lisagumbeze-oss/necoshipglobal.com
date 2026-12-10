@@ -145,7 +145,9 @@ export default function AdminShipmentDetailPage() {
           <p>Carrier: {liveShipment.carrier ?? "NecoShip"}</p>
           <p>Service: {(liveShipment.serviceType ?? "—").replaceAll("_", " ")}</p>
           <p>Current location: {liveShipment.currentLocation ?? "—"}</p>
-          <p>ETA: {liveShipment.eta ? new Date(liveShipment.eta).toLocaleDateString() : "—"}</p>
+          <p>Pickup date &amp; time: {liveShipment.pickedUpAt ? new Date(liveShipment.pickedUpAt).toLocaleString() : "—"}</p>
+          <p>Shipping date &amp; time: {liveShipment.createdAt ? new Date(liveShipment.createdAt).toLocaleString() : "—"}</p>
+          <p>Estimated delivery (ETA): {liveShipment.eta ? new Date(liveShipment.eta).toLocaleString() : "—"}</p>
           <p>
             Status: <Badge>{liveShipment.status.replaceAll("_", " ")}</Badge>
           </p>

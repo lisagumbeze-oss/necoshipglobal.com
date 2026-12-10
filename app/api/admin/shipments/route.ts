@@ -53,7 +53,8 @@ export async function GET(request: Request) {
       status: titleStatus(statusCode),
       statusCode,
       progress: typeof s.progress === "number" ? s.progress : 0,
-      eta: s.eta ? new Date(String(s.eta)).toISOString().slice(0, 10) : "",
+      eta: s.eta ? new Date(String(s.eta)).toISOString() : "",
+      pickedUpAt: s.pickedUpAt ? new Date(String(s.pickedUpAt)).toISOString() : "",
       weightKg: Number(s.weightKg ?? 0),
       lengthCm: typeof s.lengthCm === "number" ? s.lengthCm : null,
       widthCm: typeof s.widthCm === "number" ? s.widthCm : null,
@@ -134,6 +135,9 @@ const bookSchema = z.object({
   liquids: z.boolean().optional(),
   signatureRequired: z.boolean().optional(),
   costCenterCode: z.string().optional(),
+  pickedUpAt: z.string().optional(),
+  shippedAt: z.string().optional(),
+  eta: z.string().optional(),
   schedulePickupWindow: z
     .object({ start: z.string(), end: z.string() })
     .optional()
