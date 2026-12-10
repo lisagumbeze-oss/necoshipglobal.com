@@ -42,7 +42,7 @@ export function CookieConsent() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 p-4 shadow-[0_-8px_30px_rgba(11,31,58,0.12)] backdrop-blur md:p-5"
+      className="ns-cookie-enter fixed bottom-0 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 p-4 shadow-[0_-8px_30px_rgba(11,31,58,0.12)] backdrop-blur md:p-5"
       role="region"
       aria-label="Cookie consent"
     >

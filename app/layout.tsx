@@ -36,6 +36,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sora.variable} ${dmSans.variable} ${jetbrains.variable}`}>
       <body>
+        <noscript>
+          <style>{`[data-animate],[data-stagger]>*{opacity:1!important;transform:none!important;}`}</style>
+        </noscript>
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

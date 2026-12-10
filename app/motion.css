@@ -1,0 +1,391 @@
+/*
+ * NECO Ship Global — Centralized Motion System
+ * Personality: Corporate / International Logistics (calm, crisp, trustworthy, zero bounce)
+ * Performance: Compositor-only (transform & opacity), zero layout/paint thrash.
+ * SEO & No-JS safe: All content renders visible by default; hidden initial states apply
+ * ONLY when html.ns-js is set, motion is enabled, and prefers-reduced-motion is not active.
+ *
+ * How to disable globally: set data-motion="off" on <html>.
+ */
+
+:root {
+  /* Motion tokens */
+  --ns-dur-instant: 100ms;
+  --ns-dur-fast: 180ms;
+  --ns-dur-base: 280ms;
+  --ns-dur-slow: 420ms;
+
+  --ns-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ns-ease-in: cubic-bezier(0.64, 0, 0.78, 0);
+  --ns-ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --ns-dist-sm: 8px;
+  --ns-dist-md: 16px;
+  --ns-dist-lg: 24px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Scroll reveals (progressive enhancement, single shared IntersectionObserver) */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.ns-js:not([data-motion="off"]) [data-animate] {
+    opacity: 0;
+    transition-property: opacity, transform;
+    transition-duration: var(--ns-dur-slow);
+    transition-timing-function: var(--ns-ease-out);
+    transition-delay: var(--ns-delay, 0ms);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-animate="fade-up"] {
+    transform: translate3d(0, var(--ns-dist-md), 0);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-animate="fade-in"] {
+    transform: none;
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-animate="scale-in"] {
+    transform: scale(0.97);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-animate="line-draw"] {
+    opacity: 1;
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-animate][data-revealed="true"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  /* Staggered grid / list children (capped under 360ms total) */
+  html.ns-js:not([data-motion="off"]) [data-stagger] > * {
+    opacity: 0;
+    transform: translate3d(0, var(--ns-dist-sm), 0);
+    transition-property: opacity, transform;
+    transition-duration: var(--ns-dur-base);
+    transition-timing-function: var(--ns-ease-out);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > * {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(1) { transition-delay: 0ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(2) { transition-delay: 45ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(3) { transition-delay: 90ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(4) { transition-delay: 135ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(5) { transition-delay: 180ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(6) { transition-delay: 225ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(7) { transition-delay: 270ms; }
+  html.ns-js:not([data-motion="off"]) [data-stagger][data-revealed="true"] > *:nth-child(n + 8) { transition-delay: 315ms; }
+
+  /* Hero secondary entrances (never applied to LCP image or H1) */
+  @keyframes ns-hero-rise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, var(--ns-dist-sm), 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .ns-hero-enter {
+    animation: ns-hero-rise var(--ns-dur-slow) var(--ns-ease-out) both;
+    animation-delay: var(--ns-delay, 0ms);
+  }
+
+  /* Subtle one-shot background settle (transform-only, does not delay LCP) */
+  @keyframes ns-ken-burns {
+    from {
+      transform: scale(1.04);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  .ns-hero-kenburns {
+    animation: ns-ken-burns 8s var(--ns-ease-out) both;
+  }
+
+  /* Page content gentle fade on navigation (opacity only, never delays LCP) */
+  @keyframes ns-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .ns-page-fade {
+    animation: ns-fade-in 200ms var(--ns-ease-out) both;
+  }
+
+  /* Toast slide-in */
+  @keyframes ns-toast-in {
+    from {
+      opacity: 0;
+      transform: translate3d(16px, 0, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .ns-toast-enter {
+    animation: ns-toast-in 240ms var(--ns-ease-out) both;
+  }
+
+  /* Cookie banner slide-up (fixed, zero CLS) */
+  @keyframes ns-cookie-up {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .ns-cookie-enter {
+    animation: ns-cookie-up var(--ns-dur-base) var(--ns-ease-out) both;
+  }
+
+  /* Mobile drawer / dropdown entrance */
+  @keyframes ns-drawer-in {
+    from {
+      opacity: 0;
+      transform: translate3d(0, -8px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .ns-drawer-enter {
+    animation: ns-drawer-in 200ms var(--ns-ease-out) both;
+  }
+
+  /* Modal entrance */
+  @keyframes ns-modal-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .ns-modal-enter {
+    animation: ns-modal-in 200ms var(--ns-ease-out) both;
+  }
+
+  /* Transform-based skeleton shimmer */
+  @keyframes ns-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  .ns-skeleton {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ns-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    animation: ns-shimmer 1.4s var(--ns-ease-inout) infinite;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Micro-interactions (compositor-only, hover guarded for pointer devices)     */
+/* -------------------------------------------------------------------------- */
+
+.ns-btn-press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: var(--ns-dur-fast);
+  transition-timing-function: var(--ns-ease-out);
+}
+
+.ns-btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--ns-dur-instant);
+}
+
+/* Nav link animated underline (transform: scaleX only) */
+.ns-nav-link {
+  position: relative;
+}
+
+.ns-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.25rem;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--ns-color-yellow);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--ns-dur-fast) var(--ns-ease-out);
+  pointer-events: none;
+}
+
+.ns-nav-link[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Footer link subtle underline */
+.ns-footer-link {
+  position: relative;
+  display: inline-block;
+}
+
+.ns-footer-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background-color: var(--ns-color-yellow);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--ns-dur-fast) var(--ns-ease-out);
+  pointer-events: none;
+}
+
+/* Card hover lift with opacity-based shadow pseudo-element (no box-shadow animation) */
+.ns-card-hover {
+  position: relative;
+  transition: transform var(--ns-dur-fast) var(--ns-ease-out);
+}
+
+.ns-card-hover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 18px 36px -14px rgba(6, 40, 83, 0.22), 0 6px 14px -6px rgba(6, 40, 83, 0.1);
+  opacity: 0;
+  transition: opacity var(--ns-dur-fast) var(--ns-ease-out);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Image hover zoom inside overflow-hidden container */
+.ns-img-zoom {
+  transition: transform var(--ns-dur-base) var(--ns-ease-out);
+}
+
+/* Header scroll transition */
+.ns-site-header {
+  transition: background-color var(--ns-dur-fast) var(--ns-ease-out),
+    border-color var(--ns-dur-fast) var(--ns-ease-out);
+}
+
+/* FAQ details chevron */
+.ns-faq-chevron {
+  transition: transform var(--ns-dur-fast) var(--ns-ease-out);
+}
+
+details[open] .ns-faq-chevron {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) {
+  .ns-nav-link:hover::after,
+  .ns-nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .ns-footer-link:hover::after,
+  .ns-footer-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  .ns-card-hover:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  .ns-card-hover:hover::after {
+    opacity: 1;
+  }
+
+  .group:hover .ns-img-zoom {
+    transform: scale(1.04);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced motion & global kill switch (mandatory)                            */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-animate],
+  [data-stagger] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .ns-hero-enter,
+  .ns-hero-kenburns,
+  .ns-page-fade,
+  .ns-toast-enter,
+  .ns-cookie-enter,
+  .ns-drawer-enter,
+  .ns-modal-enter,
+  .ns-skeleton::after {
+    animation: none !important;
+  }
+
+  .ns-btn-press,
+  .ns-card-hover,
+  .ns-card-hover::after,
+  .ns-img-zoom,
+  .ns-nav-link::after,
+  .ns-footer-link::after,
+  .ns-faq-chevron {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+html[data-motion="off"] [data-animate],
+html[data-motion="off"] [data-stagger] > * {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+html[data-motion="off"] .ns-hero-enter,
+html[data-motion="off"] .ns-hero-kenburns,
+html[data-motion="off"] .ns-page-fade,
+html[data-motion="off"] .ns-toast-enter,
+html[data-motion="off"] .ns-cookie-enter,
+html[data-motion="off"] .ns-drawer-enter,
+html[data-motion="off"] .ns-modal-enter,
+html[data-motion="off"] .ns-skeleton::after {
+  animation: none !important;
+}

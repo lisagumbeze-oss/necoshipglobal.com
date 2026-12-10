@@ -51,10 +51,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     <div className="min-h-screen bg-brand-surface">
       <SiteHeader />
 
-      <div className="min-w-0">{children}</div>
+      <div className="ns-page-fade min-w-0">{children}</div>
 
       <footer className="border-t border-slate-800 bg-brand-navy text-slate-200">
-        <div className="ns-container grid max-w-ns-xl gap-8 py-12 md:grid-cols-2 lg:grid-cols-6">
+        <div
+          className="ns-container grid max-w-ns-xl gap-8 py-12 md:grid-cols-2 lg:grid-cols-6"
+          data-stagger=""
+        >
           <div className="space-y-3 lg:col-span-2">
             <BrandLogo variant="lockup-on-dark" size="md" />
             <p className="text-sm text-slate-300">{BRAND.tagline}</p>
@@ -85,11 +88,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   return (
                     <li key={link.href}>
                       {legalDoc ? (
-                        <LegalPopupButton doc={legalDoc} className="focus-ring rounded-sm text-left hover:text-white">
+                        <LegalPopupButton doc={legalDoc} className="focus-ring ns-footer-link rounded-sm text-left hover:text-white">
                           {link.label}
                         </LegalPopupButton>
                       ) : (
-                        <Link href={link.href as never} className="focus-ring rounded-sm hover:text-white">
+                        <Link href={link.href as never} className="focus-ring ns-footer-link rounded-sm hover:text-white">
                           {link.label}
                         </Link>
                       )}

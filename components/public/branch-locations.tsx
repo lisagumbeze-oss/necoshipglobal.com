@@ -34,11 +34,11 @@ export function BranchLocations({ variant = "grid" }: { variant?: "compact" | "g
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger="">
       {GLOBAL_BRANCHES.map((branch) => (
         <li
           key={branch.country}
-          className="surface-card space-y-1 p-4"
+          className="surface-card ns-card-hover space-y-1 p-4"
         >
           <p className="font-display text-base font-bold text-brand-navy dark:text-white">
             {branch.country}

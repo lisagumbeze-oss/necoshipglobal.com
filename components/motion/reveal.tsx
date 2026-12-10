@@ -1,58 +1,41 @@
-"use client";
+import type { CSSProperties, ReactNode } from "react";
 
-import { useEffect, useRef, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+export type RevealVariant = "fade-up" | "fade-in" | "scale-in" | "line-draw";
 
-gsap.registerPlugin(ScrollTrigger);
-
+/**
+ * Lightweight, Server-Component-compatible scroll reveal wrapper.
+ * Powered by app/motion.css and the single shared MotionObserver (zero GSAP / Framer Motion).
+ * Content is always visible in SSR HTML and without JavaScript.
+ */
 export function Reveal({
   children,
   className = "",
-  y = 20,
-  duration = 0.55,
+  variant = "fade-up",
+  stagger = false,
   delay = 0
 }: {
   children: ReactNode;
   className?: string;
-  y?: number;
-  duration?: number;
+  variant?: RevealVariant;
+  stagger?: boolean;
+  /** Optional delay in seconds (<= 2) or milliseconds (> 2) for backward compatibility. */
   delay?: number;
+  /** @deprecated Kept for backward compatibility; travel distance is tokenized in app/motion.css */
+  y?: number;
+  /** @deprecated Kept for backward compatibility; duration is tokenized in app/motion.css */
+  duration?: number;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const isMobile = window.matchMedia("(max-width: 1023px)").matches;
-    if (reduced || isMobile) return;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { opacity: 0, y },
-        {
-          opacity: 1,
-          y: 0,
-          duration,
-          delay,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: el,
-            start: "top 86%",
-            once: true
-          }
-        }
-      );
-    }, el);
-
-    return () => ctx.revert();
-  }, [y, duration, delay]);
+  const delayMs = delay > 0 ? (delay <= 2 ? Math.round(delay * 1000) : Math.round(delay)) : 0;
+  const style: CSSProperties | undefined =
+    delayMs > 0 ? ({ "--ns-delay": `${delayMs}ms` } as CSSProperties) : undefined;
 
   return (
-    <div ref={ref} className={className}>
+    <div
+      className={className}
+      data-animate={stagger ? undefined : variant}
+      data-stagger={stagger ? "" : undefined}
+      style={style}
+    >
       {children}
     </div>
   );

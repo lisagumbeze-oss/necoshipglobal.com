@@ -4,6 +4,7 @@ import { Card, ButtonLink } from "@/components/design-system/ui";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 import { BranchLocations } from "@/components/public/branch-locations";
 import { Reveal } from "@/components/motion/reveal";
+import { CountUp } from "@/components/motion/count-up";
 
 const MODES = [
   {
@@ -81,32 +82,30 @@ export default function CoveragePage() {
       </PublicSection>
 
       <PublicSection tone="white" className="pt-0 md:pt-0">
-        <Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {MODES.map((m) => {
-              const Icon = m.icon;
-              return (
-                <Link key={m.label} href={m.href as never} className="surface-card block space-y-3 p-5 transition hover:border-brand-navy dark:hover:border-brand-yellow">
-                  <div className="inline-flex rounded-input bg-brand-yellow/25 p-2 text-brand-navy dark:text-brand-yellow">
-                    <Icon size={20} aria-hidden />
-                  </div>
-                  <div>
-                    <p className="font-display text-2xl font-bold text-brand-navy dark:text-white">
-                      {m.count}{" "}
-                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        {m.unit}
-                      </span>
-                    </p>
-                    <p className="font-semibold text-brand-navy dark:text-slate-100">{m.label}</p>
-                  </div>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {m.description}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger="">
+          {MODES.map((m) => {
+            const Icon = m.icon;
+            return (
+              <Link key={m.label} href={m.href as never} className="surface-card ns-card-hover block space-y-3 p-5 hover:border-brand-navy dark:hover:border-brand-yellow">
+                <div className="inline-flex rounded-input bg-brand-yellow/25 p-2 text-brand-navy dark:text-brand-yellow">
+                  <Icon size={20} aria-hidden />
+                </div>
+                <div>
+                  <p className="font-display text-2xl font-bold text-brand-navy dark:text-white">
+                    <CountUp value={m.count} />{" "}
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      {m.unit}
+                    </span>
                   </p>
-                </Link>
-              );
-            })}
-          </div>
-        </Reveal>
+                  <p className="font-semibold text-brand-navy dark:text-slate-100">{m.label}</p>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {m.description}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
       </PublicSection>
 
       <PublicSection>
@@ -124,22 +123,20 @@ export default function CoveragePage() {
       </PublicSection>
 
       <PublicSection tone="white">
-        <Reveal>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PILLARS.map((p) => {
-              const Icon = p.icon;
-              return (
-                <Card key={p.title} className="space-y-2">
-                  <Icon size={18} className="text-brand-navy dark:text-brand-yellow" />
-                  <h3 className="font-semibold text-brand-navy dark:text-white">{p.title}</h3>
-                  <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                    {p.description}
-                  </p>
-                </Card>
-              );
-            })}
-          </div>
-        </Reveal>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger="">
+          {PILLARS.map((p) => {
+            const Icon = p.icon;
+            return (
+              <Card key={p.title} className="ns-card-hover space-y-2">
+                <Icon size={18} className="text-brand-navy dark:text-brand-yellow" />
+                <h3 className="font-semibold text-brand-navy dark:text-white">{p.title}</h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                  {p.description}
+                </p>
+              </Card>
+            );
+          })}
+        </div>
       </PublicSection>
 
       <PublicSection>

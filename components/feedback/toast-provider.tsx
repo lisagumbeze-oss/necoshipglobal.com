@@ -57,7 +57,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto rounded-card border p-3 shadow-overlay ${toneClasses(toast.tone)}`}
+              className={`ns-toast-enter pointer-events-auto rounded-card border p-3 shadow-overlay ${toneClasses(toast.tone)}`}
               role="status"
               aria-live="polite"
             >

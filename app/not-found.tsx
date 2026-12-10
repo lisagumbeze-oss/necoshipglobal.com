@@ -2,7 +2,7 @@ import { ButtonLink, Card } from "@/components/design-system/ui";
 
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-brand-surface p-4 md:p-8">
+    <main className="ns-page-fade min-h-screen bg-brand-surface p-4 md:p-8">
       <section className="mx-auto flex min-h-[80vh] max-w-3xl items-center justify-center">
         <Card className="w-full space-y-4 text-center">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">404</p>

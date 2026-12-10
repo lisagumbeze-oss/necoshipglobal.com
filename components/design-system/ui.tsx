@@ -19,7 +19,7 @@ import { STATUS_TONE_CLASS, type StatusTone } from "@/lib/demo/shipment-status";
 /* -------------------------------------------------------------------------- */
 
 export const buttonVariants = cva(
-  "focus-ring inline-flex min-h-touch items-center justify-center gap-2 rounded-button text-sm font-semibold transition duration-fast ease-ns disabled:cursor-not-allowed disabled:opacity-50",
+  "focus-ring ns-btn-press inline-flex min-h-touch items-center justify-center gap-2 rounded-button text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50",
   {
     variants: {
       variant: {

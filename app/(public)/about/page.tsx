@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button, Card, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
+import { Reveal } from "@/components/motion/reveal";
 
 export default function AboutPage() {
   return (
@@ -38,7 +39,7 @@ export default function AboutPage() {
       </PublicSection>
 
       <PublicSection>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4" data-stagger="">
           {[
             {
               title: "Where we operate",
@@ -57,7 +58,7 @@ export default function AboutPage() {
               text: "Publish only capabilities we can support. We avoid unverified awards, statistics and testimonials."
             }
           ].map((item) => (
-            <Card key={item.title}>
+            <Card key={item.title} className="ns-card-hover">
               <p className="ns-card-title">{item.title}</p>
               <p className="ns-body mt-2">{item.text}</p>
             </Card>
@@ -66,14 +67,16 @@ export default function AboutPage() {
       </PublicSection>
 
       <PublicSection tone="white">
-        <PublicCtaBand
-          title="Ready to ship with NECO?"
-          description="Request a quotation or speak with our team about corporate logistics programmes."
-          primaryHref="/quote"
-          primaryLabel="Get a Quote"
-          secondaryHref="/contact?topic=corporate"
-          secondaryLabel="Contact sales"
-        />
+        <Reveal variant="scale-in">
+          <PublicCtaBand
+            title="Ready to ship with NECO?"
+            description="Request a quotation or speak with our team about corporate logistics programmes."
+            primaryHref="/quote"
+            primaryLabel="Get a Quote"
+            secondaryHref="/contact?topic=corporate"
+            secondaryLabel="Contact sales"
+          />
+        </Reveal>
       </PublicSection>
     </PublicPage>
   );

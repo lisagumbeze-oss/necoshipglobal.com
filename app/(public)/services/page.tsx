@@ -4,6 +4,7 @@ import { Button, Card, ButtonLink } from "@/components/design-system/ui";
 import { BRAND } from "@/lib/brand";
 import { PUBLIC_SERVICES } from "@/lib/public-content";
 import { PublicCtaBand, PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
+import { Reveal } from "@/components/motion/reveal";
 
 export default function ServicesPage() {
   return (
@@ -24,16 +25,16 @@ export default function ServicesPage() {
       </PublicSection>
 
       <PublicSection tone="white" className="pt-0 md:pt-0">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2" data-stagger="">
           {PUBLIC_SERVICES.map(({ id, icon: Icon, label, description, image, imageClassName }) => (
-            <Card key={id} id={id} className="scroll-mt-28 overflow-hidden p-0">
+            <Card key={id} id={id} className="group ns-card-hover scroll-mt-28 overflow-hidden p-0">
               <div className="grid md:grid-cols-[0.9fr_1.1fr]">
-                <div className="relative aspect-[16/10] bg-slate-100 md:aspect-auto md:min-h-[190px]">
+                <div className="relative aspect-[16/10] overflow-hidden bg-slate-100 md:aspect-auto md:min-h-[190px]">
                   <Image
                     src={image}
                     alt=""
                     fill
-                    className={`object-cover ${imageClassName ?? "object-center"}`}
+                    className={`ns-img-zoom object-cover ${imageClassName ?? "object-center"}`}
                     sizes="(max-width: 768px) 100vw, 40vw"
                   />
                 </div>
@@ -54,14 +55,16 @@ export default function ServicesPage() {
       </PublicSection>
 
       <PublicSection>
-        <PublicCtaBand
-          title="Need a tailored programme?"
-          description="Corporate logistics, negotiated rates and multi-lane contracts are arranged through our commercial team."
-          primaryHref="/contact?topic=corporate"
-          primaryLabel="Contact sales"
-          secondaryHref="/quote"
-          secondaryLabel="Get a Quote"
-        />
+        <Reveal variant="scale-in">
+          <PublicCtaBand
+            title="Need a tailored programme?"
+            description="Corporate logistics, negotiated rates and multi-lane contracts are arranged through our commercial team."
+            primaryHref="/contact?topic=corporate"
+            primaryLabel="Contact sales"
+            secondaryHref="/quote"
+            secondaryLabel="Get a Quote"
+          />
+        </Reveal>
       </PublicSection>
     </PublicPage>
   );

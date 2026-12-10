@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Button, ButtonLink } from "@/components/design-system/ui";
+import { ChevronDown } from "lucide-react";
+import { ButtonLink } from "@/components/design-system/ui";
 import { PublicPage, PublicPageHeader, PublicSection } from "@/components/public/public-page";
 
 const faqs = [
@@ -47,10 +48,13 @@ export default function FaqPage() {
         />
       </PublicSection>
       <PublicSection tone="white" className="pt-0 md:pt-0">
-        <div className="mx-auto max-w-3xl space-y-3">
+        <div className="mx-auto max-w-3xl space-y-3" data-stagger="">
           {faqs.map((item) => (
-            <details key={item.q} className="rounded-card border border-ns-border bg-white p-4 shadow-sm">
-              <summary className="cursor-pointer font-semibold text-brand-navy">{item.q}</summary>
+            <details key={item.q} className="ns-card-hover rounded-card border border-ns-border bg-white p-4 shadow-sm">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 font-semibold text-brand-navy">
+                <span>{item.q}</span>
+                <ChevronDown size={16} className="ns-faq-chevron shrink-0 text-slate-400" aria-hidden />
+              </summary>
               <p className="mt-2 text-sm text-slate-600">{item.a}</p>
             </details>
           ))}

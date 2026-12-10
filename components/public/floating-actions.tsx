@@ -64,7 +64,7 @@ export function FloatingActions() {
         onClick={scrollToTop}
         aria-label="Back to top"
         tabIndex={showTop ? 0 : -1}
-        className={`focus-ring flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy text-white shadow-card transition-all hover:bg-brand-navy-800 dark:bg-brand-yellow dark:text-brand-navy ${
+        className={`focus-ring ns-btn-press flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy text-white shadow-card transition-[transform,opacity] duration-fast ease-ns hover:bg-brand-navy-800 dark:bg-brand-yellow dark:text-brand-navy ${
           showTop ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
         }`}
       >
