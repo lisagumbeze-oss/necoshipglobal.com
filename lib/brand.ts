@@ -7,6 +7,7 @@ export const BRAND = {
   /** Short mark */
   shortName: "NECO",
   tagline: "Delivered Faster. Tracked Smarter. Trusted Worldwide.",
+  regionFocus: "International shipping with core operations across Europe and the United Kingdom.",
   websiteHost: "www.necoshipglobal.com",
   websiteUrl: "https://www.necoshipglobal.com",
   supportEmail: "support@necoshipglobal.com",

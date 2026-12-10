@@ -11,7 +11,7 @@ export default function AboutPage() {
         <PublicPageHeader
           eyebrow="Company"
           title={`About ${BRAND.shortName}`}
-          description={`${BRAND.officialName} is building a professional international logistics platform that connects quotation, booking coordination, tracking and customer support in one digital experience.`}
+          description={`${BRAND.officialName} is an international shipping and logistics company operating primarily across Europe and the United Kingdom, while supporting international lanes worldwide through structured quotation, booking coordination, tracking and customer support.`}
           actions={
             <>
               <ButtonLink href="/quote">Get a Quote</ButtonLink>
@@ -38,11 +38,15 @@ export default function AboutPage() {
       </PublicSection>
 
       <PublicSection>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
             {
+              title: "Where we operate",
+              text: "We are an international shipping company with core operations concentrated in Europe and the United Kingdom, alongside connected global trade lanes."
+            },
+            {
               title: "Purpose",
-              text: "Help individuals and organisations move goods internationally with clearer process visibility."
+              text: "Help individuals and organisations move goods across Europe, the UK and international destinations with clearer process visibility."
             },
             {
               title: "Approach",

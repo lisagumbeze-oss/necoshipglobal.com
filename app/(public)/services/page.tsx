@@ -12,7 +12,7 @@ export default function ServicesPage() {
         <PublicPageHeader
           eyebrow="Capabilities"
           title="Services"
-          description={`${BRAND.name} provides multi-mode logistics services for individuals and corporate customers. Transit times and commercial rates are confirmed during quotation for each lane and cargo profile.`}
+          description={`${BRAND.name} is an international shipping company operating primarily across Europe and the United Kingdom, providing multi-mode logistics services for individuals and corporate customers across European, UK, and international lanes. Transit times and commercial rates are confirmed during quotation for each lane and cargo profile.`}
           actions={
             <>
               <ButtonLink href="/quote">Get a Quote</ButtonLink>

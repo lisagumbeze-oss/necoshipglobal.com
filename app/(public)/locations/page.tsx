@@ -43,7 +43,8 @@ export default function LocationsPage() {
           <p className="ns-meta font-semibold uppercase tracking-[0.16em] text-brand-navy">Network</p>
           <h1 className="ns-page-title mt-2">Shipping locations</h1>
           <p className="ns-body mt-2 text-base">
-            Regional gateway hubs supporting {BRAND.name} air, ocean, ground, customs, and warehouse operations.
+            Core hubs across the United Kingdom and Europe alongside international partner gateways supporting{" "}
+            {BRAND.name} air, ocean, ground, customs, and warehouse operations.
           </p>
         </header>
 

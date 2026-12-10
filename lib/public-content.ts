@@ -100,6 +100,10 @@ export const PUBLIC_SERVICES: PublicService[] = [
 
 export const WHY_CHOOSE_NECO = [
   {
+    title: "Europe & UK focus, international reach",
+    text: "An international shipping company operating primarily across Europe and the United Kingdom, with coordinated air, ocean and road lanes worldwide."
+  },
+  {
     title: "Structured quotation process",
     text: "Collect origin, destination, method and cargo details so commercial teams can prepare a confirmed quotation."
   },
@@ -108,12 +112,8 @@ export const WHY_CHOOSE_NECO = [
     text: "Track booked shipments with status, locations and event timelines when tracking data is available."
   },
   {
-    title: "Multi-mode logistics coverage",
-    text: "Air, ocean, road, warehousing and customs coordination under one customer-facing experience."
-  },
-  {
     title: "Corporate account pathways",
-    text: "Dedicated contact for negotiated rates, recurring lanes and commercial contracts."
+    text: "Dedicated contact for negotiated rates, recurring lanes and commercial contracts across the UK, Europe and global routes."
   }
 ] as const;
 

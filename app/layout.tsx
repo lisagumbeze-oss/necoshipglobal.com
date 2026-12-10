@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     default: `${BRAND.name} | ${BRAND.shortName}`,
     template: `%s | ${BRAND.name}`
   },
-  description: BRAND.tagline,
+  description: `${BRAND.regionFocus} ${BRAND.tagline}`,
   applicationName: BRAND.name,
   authors: [{ name: BRAND.officialName, url: BRAND.websiteUrl }],
   icons: {
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: BRAND.name,
-    description: BRAND.tagline,
+    description: `${BRAND.regionFocus} ${BRAND.tagline}`,
     url: BRAND.websiteUrl,
     siteName: BRAND.officialName,
     type: "website"

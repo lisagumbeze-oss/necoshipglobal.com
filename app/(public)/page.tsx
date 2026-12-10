@@ -53,13 +53,16 @@ export default function HomePage() {
             transition={{ duration: 0.5 }}
             className="max-w-2xl"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-yellow">{BRAND.name}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-yellow">
+              {BRAND.name} · Europe &amp; UK Focus
+            </p>
             <h1 className="mt-3 font-display text-4xl font-bold leading-[1.08] md:text-5xl lg:text-6xl">
-              International logistics with clear process and control
+              International shipping focused on Europe and the UK
             </h1>
             <p className="mt-4 max-w-xl text-base text-slate-200 md:text-lg">
-              Structured quotations, shipment tracking and coordinated delivery support for individuals and businesses —
-              across air, ocean and road.
+              {BRAND.name} is an international shipping company operating primarily across Europe and the United
+              Kingdom, with structured quotations, shipment tracking and coordinated delivery across air, ocean and road
+              worldwide.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/quote" className="min-h-touch px-5">Get a Quote</ButtonLink>
@@ -110,7 +113,8 @@ export default function HomePage() {
           <div className="mb-8 max-w-2xl">
             <h2 className="font-display text-3xl font-bold text-brand-navy">Services</h2>
             <p className="mt-2 text-slate-600">
-              Capability-focused logistics services for personal and corporate shipping programmes.
+              International logistics services built around our primary operating network in Europe and the United
+              Kingdom, with worldwide connections for personal and corporate shipping programmes.
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

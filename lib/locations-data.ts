@@ -12,14 +12,14 @@ export type LocationPin = {
 
 export const locationPins: LocationPin[] = [
   {
-    id: "lax",
-    city: "Los Angeles",
-    country: "USA",
-    address: "1 World Way, Los Angeles, CA",
+    id: "lhr",
+    city: "London",
+    country: "United Kingdom",
+    address: "Heathrow Cargo Centre, Hounslow TW6 3SH",
     hours: "Mon–Sun 06:00–22:00",
-    lat: 33.9416,
-    lng: -118.4085,
-    services: ["Express air", "Customs", "Last-mile"],
+    lat: 51.47,
+    lng: -0.4543,
+    services: ["UK & Europe hub", "Air freight", "Customs", "Last-mile"],
     serviceTypes: ["Air", "Ground", "Customs"]
   },
   {
@@ -30,8 +30,30 @@ export const locationPins: LocationPin[] = [
     hours: "Mon–Fri 07:00–20:00",
     lat: 50.0379,
     lng: 8.5622,
-    services: ["Air freight", "Customs brokerage", "Warehousing"],
+    services: ["European hub", "Air freight", "Customs brokerage", "Warehousing"],
     serviceTypes: ["Air", "Customs", "Warehouse"]
+  },
+  {
+    id: "rtm",
+    city: "Rotterdam",
+    country: "Netherlands",
+    address: "Maasvlakte Distribution Park, 3199 Rotterdam",
+    hours: "Mon–Sat 06:00–21:00",
+    lat: 51.9244,
+    lng: 4.4777,
+    services: ["Ocean FCL/LCL", "European road linehaul", "Customs"],
+    serviceTypes: ["Ocean", "Ground", "Customs"]
+  },
+  {
+    id: "lax",
+    city: "Los Angeles",
+    country: "USA",
+    address: "1 World Way, Los Angeles, CA",
+    hours: "Mon–Sun 06:00–22:00",
+    lat: 33.9416,
+    lng: -118.4085,
+    services: ["Express air", "Customs", "Last-mile"],
+    serviceTypes: ["Air", "Ground", "Customs"]
   },
   {
     id: "dxb",

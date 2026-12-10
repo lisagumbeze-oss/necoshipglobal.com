@@ -43,8 +43,8 @@ const MODES = [
 const PILLARS = [
   {
     icon: Globe,
-    title: "Multi-continent footprint",
-    description: "Regional operations desks across North America, Europe, Middle East, Asia-Pacific, and Oceania."
+    title: "Europe & UK core, global reach",
+    description: "Primary operations concentrated across Europe and the United Kingdom, with international lanes connecting North America, Middle East, Asia-Pacific, and Oceania."
   },
   {
     icon: Network,
@@ -69,8 +69,8 @@ export default function CoveragePage() {
       <PublicSection>
         <PublicPageHeader
           eyebrow="Coverage"
-          title="Every continent. One network."
-          description="Connected air, ocean, rail, and road gateways across North America, Europe, Middle East, Asia-Pacific, and Oceania."
+          title="International shipping, anchored in Europe and the UK."
+          description="We are an international shipping company operating primarily across Europe and the United Kingdom, with connected air, ocean, rail, and road gateways supporting global trade lanes."
           actions={
             <>
               <ButtonLink href="/locations">Explore gateway map</ButtonLink>
@@ -116,7 +116,7 @@ export default function CoveragePage() {
               Regional branches
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold text-brand-navy dark:text-white">
-              Global operations hubs
+              Europe &amp; UK core hubs and international gateways
             </h2>
           </div>
           <BranchLocations variant="grid" />

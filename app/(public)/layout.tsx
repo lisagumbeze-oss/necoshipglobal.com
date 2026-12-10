@@ -59,6 +59,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <BrandLogo variant="lockup-on-dark" size="md" />
             <p className="text-sm text-slate-300">{BRAND.tagline}</p>
             <p className="text-sm text-slate-300">
+              An international shipping company operating primarily across Europe and the United Kingdom, with connected
+              lanes worldwide.
+            </p>
+            <p className="text-sm text-slate-300">
               <a href={`mailto:${BRAND.supportEmail}`} className="focus-ring rounded-sm hover:text-white">
                 {BRAND.supportEmail}
               </a>
@@ -101,7 +105,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <p>
               © {new Date().getFullYear()} {BRAND.officialName}. All rights reserved.
             </p>
-            <p>Global freight, customs compliance & real-time shipment tracking.</p>
+            <p>International freight &amp; logistics — focused on Europe and the UK, shipping worldwide.</p>
           </div>
         </div>
       </footer>

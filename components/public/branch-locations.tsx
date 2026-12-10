@@ -1,14 +1,14 @@
 import { Globe } from "lucide-react";
 
 export const GLOBAL_BRANCHES = [
-  { country: "USA", continent: "North America", hub: "Los Angeles & Chicago Gateways" },
-  { country: "Mexico", continent: "North America", hub: "Cross-Border Manufacturing Corridor" },
-  { country: "UK", continent: "Europe", hub: "London Air & Short-Sea Hub" },
-  { country: "Germany", continent: "Europe", hub: "Frankfurt Cargo City Süd" },
-  { country: "UAE", continent: "Middle East", hub: "Dubai Logistics City" },
-  { country: "Singapore", continent: "Asia-Pacific", hub: "Changi Regional Hub" },
-  { country: "Japan", continent: "Asia-Pacific", hub: "Tokyo Export Gateway" },
-  { country: "Australia", continent: "Oceania", hub: "Sydney & Melbourne Terminals" }
+  { country: "United Kingdom", continent: "Primary · Europe & UK", hub: "London Air, Road & Short-Sea Hub" },
+  { country: "Germany", continent: "Primary · Europe", hub: "Frankfurt Cargo City Süd" },
+  { country: "Netherlands", continent: "Primary · Europe", hub: "Rotterdam Ocean & European Distribution Gateway" },
+  { country: "France", continent: "Primary · Europe", hub: "Paris Cross-Channel & Air Freight Desk" },
+  { country: "USA", continent: "International · North America", hub: "Los Angeles & Chicago Gateways" },
+  { country: "UAE", continent: "International · Middle East", hub: "Dubai Logistics City" },
+  { country: "Singapore", continent: "International · Asia-Pacific", hub: "Changi Regional Hub" },
+  { country: "Australia", continent: "International · Oceania", hub: "Sydney & Melbourne Terminals" }
 ] as const;
 
 export function BranchLocations({ variant = "grid" }: { variant?: "compact" | "grid" }) {
@@ -26,7 +26,7 @@ export function BranchLocations({ variant = "grid" }: { variant?: "compact" | "g
             {GLOBAL_BRANCHES.map((b) => b.country).join(" · ")}
           </p>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Connected operations across major trade continents
+            Operating primarily across Europe &amp; the UK, with international partner gateways worldwide
           </p>
         </div>
       </div>

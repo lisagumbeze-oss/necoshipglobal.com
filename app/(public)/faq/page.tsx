@@ -4,6 +4,10 @@ import { PublicPage, PublicPageHeader, PublicSection } from "@/components/public
 
 const faqs = [
   {
+    q: "Where does NECO operate?",
+    a: "NecoShip Global is an international shipping company that primarily operates across Europe and the United Kingdom, while also coordinating international shipments to and from global destinations via air, ocean and road."
+  },
+  {
     q: "How do I request a quotation?",
     a: "Use Get a Quote to submit origin, destination, shipping method and cargo details. NECO provides a confirmed quotation — the public form does not invent final shipping charges."
   },
