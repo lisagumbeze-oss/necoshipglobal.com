@@ -19,7 +19,7 @@ function colorsForStatus(status: string, onDark: boolean) {
       : { bg: "#FEF3C7", text: "#B45309", border: "#FCD34D" };
   }
   return onDark
-    ? { bg: "rgba(248, 224, 0, 0.18)", text: "#F8E000", border: "rgba(248, 224, 0, 0.45)" }
+    ? { bg: "rgba(212, 167, 44, 0.18)", text: "#D4A72C", border: "rgba(212, 167, 44, 0.45)" }
     : { bg: "#EFF6FF", text: "#062853", border: "#BFDBFE" };
 }
 
@@ -59,9 +59,9 @@ export function AudienceBadge({ label }: { label: string }) {
         fontWeight: 600,
         letterSpacing: "0.14em",
         textTransform: "uppercase",
-        color: "#F8E000",
-        border: "1px solid rgba(248, 224, 0, 0.45)",
-        backgroundColor: "rgba(248, 224, 0, 0.14)"
+        color: "#D4A72C",
+        border: "1px solid rgba(212, 167, 44, 0.45)",
+        backgroundColor: "rgba(212, 167, 44, 0.14)"
       }}
     >
       {label}

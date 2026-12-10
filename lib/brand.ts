@@ -14,7 +14,9 @@ export const BRAND = {
   domain: "necoshipglobal.com",
   colors: {
     navy: "#062853",
-    yellow: "#F8E000",
+    yellow: "#D4A72C",
+    yellowHover: "#C29620",
+    yellowSoft: "#F5ECC9",
     white: "#FFFFFF",
     surface: "#F8FAFC"
   },

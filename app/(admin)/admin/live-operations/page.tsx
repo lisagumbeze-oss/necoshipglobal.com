@@ -68,7 +68,7 @@ export default function LiveOperationsMapPage() {
     const booked = Math.max(0, rows.length - inTransit - delivered - exceptions - holds);
 
     return [
-      { name: "In Transit", value: inTransit, color: "#F8E000" },
+      { name: "In Transit", value: inTransit, color: "#D4A72C" },
       { name: "Delivered", value: delivered, color: "#10B981" },
       { name: "Holds", value: holds, color: "#F59E0B" },
       { name: "Exceptions", value: exceptions, color: "#EF4444" },

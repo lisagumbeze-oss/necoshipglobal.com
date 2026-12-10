@@ -77,9 +77,9 @@ export function HeroRoutesVisual() {
             <stop offset="100%" stopColor="#062853" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="routeGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#F8E000" stopOpacity="0.15" />
-            <stop offset="50%" stopColor="#F8E000" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#F8E000" stopOpacity="0.15" />
+            <stop offset="0%" stopColor="#D4A72C" stopOpacity="0.15" />
+            <stop offset="50%" stopColor="#D4A72C" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#D4A72C" stopOpacity="0.15" />
           </linearGradient>
           <filter id="pinGlow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="2.2" result="blur" />
@@ -119,9 +119,9 @@ export function HeroRoutesVisual() {
           const p = HUB_POINTS[hub.id];
           return (
             <g key={hub.id} transform={`translate(${p.x}, ${p.y})`}>
-              <circle r="14" fill="#F8E000" fillOpacity="0.18" className="animate-pulse" />
-              <circle r="8" fill="#F8E000" fillOpacity="0.28" />
-              <circle r="4.5" fill="#F8E000" filter="url(#pinGlow)" />
+              <circle r="14" fill="#D4A72C" fillOpacity="0.18" className="animate-pulse" />
+              <circle r="8" fill="#D4A72C" fillOpacity="0.28" />
+              <circle r="4.5" fill="#D4A72C" filter="url(#pinGlow)" />
               <circle r="1.8" fill="#062853" />
               <text
                 x="0"
@@ -139,7 +139,7 @@ export function HeroRoutesVisual() {
                 x="0"
                 y="22"
                 textAnchor="middle"
-                fill="#F8E000"
+                fill="#D4A72C"
                 fillOpacity="0.95"
                 fontSize="9"
                 fontWeight="700"

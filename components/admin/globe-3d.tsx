@@ -57,7 +57,7 @@ function Earth() {
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         </bufferGeometry>
-        <pointsMaterial color="#F8E000" size={0.032} transparent opacity={0.85} />
+        <pointsMaterial color="#D4A72C" size={0.032} transparent opacity={0.85} />
       </points>
 
       <mesh>
@@ -79,7 +79,7 @@ function Arcs() {
       const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
       const pts = curve.getPoints(48);
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = new THREE.LineBasicMaterial({ color: "#F8E000", transparent: true, opacity: 0.7 });
+      const mat = new THREE.LineBasicMaterial({ color: "#D4A72C", transparent: true, opacity: 0.7 });
       return new THREE.Line(geo, mat);
     });
   }, []);

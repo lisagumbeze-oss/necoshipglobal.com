@@ -61,7 +61,7 @@ export function SiteHeader() {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "focus-ring rounded-input px-3 py-2 font-medium transition",
-                  active ? "bg-brand-yellow/30 text-brand-navy" : "text-slate-600 hover:bg-brand-surface-muted hover:text-brand-navy"
+                  active ? "bg-brand-yellow/20 text-brand-navy dark:text-brand-yellow" : "text-slate-600 hover:bg-brand-surface-muted hover:text-brand-navy"
                 )}
               >
                 {item.label}
@@ -80,7 +80,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href={"/quote" as never}
-            className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button bg-brand-yellow px-3 text-sm font-semibold text-brand-navy hover:brightness-95"
+            className="focus-ring inline-flex min-h-touch items-center justify-center rounded-button bg-brand-yellow px-3 text-sm font-semibold text-brand-navy hover:bg-brand-yellow-hover"
           >
             Get a Quote
           </Link>
@@ -115,7 +115,7 @@ export function SiteHeader() {
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "focus-ring rounded-input px-3 py-3 text-sm font-medium",
-                      active ? "bg-brand-yellow/30 text-brand-navy" : "text-slate-700 hover:bg-brand-surface-muted"
+                      active ? "bg-brand-yellow/20 text-brand-navy" : "text-slate-700 hover:bg-brand-surface-muted"
                     )}
                   >
                     {item.label}

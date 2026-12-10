@@ -23,7 +23,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-brand-yellow text-brand-navy hover:brightness-95",
+        primary: "bg-brand-yellow text-brand-navy hover:bg-brand-yellow-hover",
         secondary: "bg-brand-navy text-white hover:bg-brand-navy-800",
         outline: "border border-ns-border-strong bg-white text-brand-navy hover:bg-brand-surface-muted",
         ghost: "bg-transparent text-brand-navy hover:bg-slate-100",

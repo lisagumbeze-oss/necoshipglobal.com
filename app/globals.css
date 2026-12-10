@@ -6,7 +6,7 @@
 
 /*
  * NECO Ship Global — Design tokens (UI Phase 1)
- * Brand: navy #062853 · yellow #F8E000 · neutrals · semantic status colours only
+ * Brand: navy #062853 · refined yellow #D4A72C · neutrals · semantic status colours only
  */
 :root {
   color-scheme: light;
@@ -15,8 +15,12 @@
   --ns-color-navy: #062853;
   --ns-color-navy-800: #0a3a6e;
   --ns-color-navy-700: #0f4a8a;
-  --ns-color-yellow: #f8e000;
-  --ns-color-yellow-soft: #fff6a8;
+  --ns-color-yellow: #d4a72c;
+  --ns-color-yellow-rgb: 212 167 44;
+  --ns-color-yellow-hover: #c29620;
+  --ns-color-yellow-hover-rgb: 194 150 32;
+  --ns-color-yellow-soft: #f5ecc9;
+  --ns-color-yellow-soft-rgb: 245 236 201;
   --ns-color-charcoal: #1e293b;
 
   /* Neutrals */
@@ -272,9 +276,9 @@ body {
   width: 18px;
   height: 18px;
   border-radius: 9999px;
-  background: #f8e000;
+  background: #d4a72c;
   border: 3px solid #062853;
-  box-shadow: 0 0 0 3px rgba(248, 224, 0, 0.45);
+  box-shadow: 0 0 0 3px rgba(212, 167, 44, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;

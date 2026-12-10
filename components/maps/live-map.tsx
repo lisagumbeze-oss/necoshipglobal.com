@@ -371,7 +371,7 @@ export function LiveMap({
               type: "line",
               source: ROUTE_SOURCE,
               paint: {
-                "line-color": basemap === "dark" || basemap === "satellite" ? "#F8E000" : "#062853",
+                "line-color": basemap === "dark" || basemap === "satellite" ? "#D4A72C" : "#062853",
                 "line-width": 6,
                 "line-opacity": 0.16
               }
@@ -384,7 +384,7 @@ export function LiveMap({
                 "line-color": isHold
                   ? "#DC2626"
                   : basemap === "dark" || basemap === "satellite"
-                    ? "#F8E000"
+                    ? "#D4A72C"
                     : "#0B1F3A",
                 "line-width": 3,
                 "line-opacity": 0.85,
@@ -427,7 +427,7 @@ export function LiveMap({
               markerNode.innerHTML = `${callout}<span class="ns-map-live__core">${isHold ? "!" : ""}</span><span class="ns-map-live__ping"></span>`;
             } else {
               markerNode.className =
-                "h-3 w-3 rounded-full border-2 border-white bg-brand-yellow shadow-[0_0_0_4px_rgba(248,224,0,0.35)]";
+                "h-3 w-3 rounded-full border-2 border-white bg-brand-yellow shadow-[0_0_0_4px_rgba(212,167,44,0.35)]";
             }
 
             markerNode.setAttribute("role", "img");

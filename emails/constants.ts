@@ -6,8 +6,8 @@ export const EMAIL_BRAND = {
   navy: "#062853",
   navyHeader: "#062853",
   navyDark: "#041730",
-  yellow: "#F8E000",
-  yellowSoft: "#FFF6A8",
+  yellow: "#D4A72C",
+  yellowSoft: "#F5ECC9",
   textPrimary: "#062853",
   textSecondary: "#4A5568",
   textOnDark: "#FFFFFF",
@@ -36,7 +36,7 @@ export const CONTACT = {
   website: SITE_BRAND.websiteHost
 } as const;
 
-export const HUB_COUNTRIES = "USA · Germany · UAE · Singapore · UK · Japan";
+export const HUB_COUNTRIES = "UK · Germany · Netherlands · France · USA · UAE · Singapore";
 
 export function appUrl(path = ""): string {
   const base = (process.env.NEXTAUTH_URL || SITE_BRAND.websiteUrl).replace(/\/$/, "");

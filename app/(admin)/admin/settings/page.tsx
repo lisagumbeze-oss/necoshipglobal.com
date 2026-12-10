@@ -19,7 +19,7 @@ export default function AdminSettingsPage() {
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold text-brand-navy">Branding</h2>
           <p>Primary navy: #062853</p>
-          <p>Accent yellow: #F8E000</p>
+          <p>Accent yellow: #D4A72C</p>
         </Card>
         <Card className="space-y-2 text-sm">
           <h2 className="font-semibold text-brand-navy">Region & time</h2>
